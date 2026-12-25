@@ -5,22 +5,24 @@ you want in, and it decides whether you get a few minutes. No account and no ads
 
 **[Download the latest version](https://github.com/framacia/latch/releases/latest)** (Android 8 or newer, 64-bit phones)
 
-> **This is an early version.** Its features have been tested on emulators, not yet on a range of real phones. If
-> something goes wrong on yours, please [open an issue](https://github.com/framacia/latch/issues) and say which phone
-> and Android version you have.
+> **This is an early version.** So far it has only been tested on emulators, not on real phones. If something goes
+> wrong on yours, please [open an issue](https://github.com/framacia/latch/issues) and say which phone and Android
+> version you have.
 
 <table>
   <tr>
-    <td><img src="docs/images/door.png" width="190" alt="A closed door: TikTok's 30 minutes are used up"></td>
-    <td><img src="docs/images/check-in.png" width="190" alt="A check-in with the Gatekeeper that ends in a 10-minute Pass"></td>
-    <td><img src="docs/images/today.png" width="190" alt="Today: time left and how much of each limit is used"></td>
-    <td><img src="docs/images/focus.png" width="190" alt="A Focus session counting down over a sunset landscape"></td>
+    <td><img src="docs/images/door.png" width="155" alt="A closed door: TikTok's 30 minutes are used up"></td>
+    <td><img src="docs/images/check-in.png" width="155" alt="A check-in with the Gatekeeper that ends in a 10-minute Pass"></td>
+    <td><img src="docs/images/today.png" width="155" alt="Today: time left and how much of each limit is used"></td>
+    <td><img src="docs/images/focus.png" width="155" alt="A Focus session counting down over a sunset landscape"></td>
+    <td><img src="docs/images/insights.png" width="155" alt="Insights: screen time per day and the most used apps"></td>
   </tr>
   <tr>
     <td>An app is closed</td>
     <td>Checking in, with Claude</td>
     <td>Today</td>
     <td>Focus</td>
+    <td>Insights</td>
   </tr>
 </table>
 
