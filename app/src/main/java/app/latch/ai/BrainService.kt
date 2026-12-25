@@ -51,6 +51,8 @@ class BrainService : Service() {
             if (m.what == SORT) reply.putString(ANSWER, open.sort(m.data.getString(TEXT)!!).name)
         } catch (e: Exception) {
             Log.w("Latch", "The on-device model failed", e)
+        } catch (e: LinkageError) {
+            Log.w("Latch", "The on-device model can't run on this phone", e)
         }
         try {
             m.replyTo?.send(Message.obtain(null, m.what).apply { data = reply })
