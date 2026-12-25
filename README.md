@@ -74,4 +74,7 @@ with the same key, so keep it safe.
 `LATCH_NATIVE` (the library's `liblitertlm_jni.so` for your computer, from the `litertlm-jvm` package) and
 `LATCH_JAVA` (Java 25).
 
-Fonts are Young Serif and Schibsted Grotesk, under the SIL Open Font License; see `licenses/`.
+## License
+
+The code is under the [MIT License](LICENSE). The fonts, Young Serif and Schibsted Grotesk, are under the SIL Open
+Font License; see `licenses/`.
