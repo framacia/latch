@@ -95,7 +95,12 @@ class BlockActivity : ComponentActivity() {
     }
 
     private fun startCheckIn() {
-        if (keeper().brain == Brain.PHONE) latch.brain.open()
+        // Get ready while the reason is being typed.
+        when (keeper().brain) {
+            Brain.PHONE -> latch.brain.open()
+            Brain.CLAUDE -> lifecycleScope.launch { latch.claude.warmUp(keeper()) }
+            Brain.NONE -> Unit
+        }
         if (checkIn == null || checkIn?.state?.value?.outcome == Outcome.Held) {
             val repo = latch.repo
             val reason = (repo.verdictFor(app) as? Verdict.Blocked)?.reason ?: return

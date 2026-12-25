@@ -77,4 +77,15 @@ class ClaudeGatekeeperTest {
         assertEquals(Trouble.OTHER, trouble(reply("""{"reply":"hm","decision":"pass","minutes":5}""", stop = "refusal")))
         assertEquals(Trouble.OTHER, trouble(reply("""{"reply":"hm","decision":"pa""", stop = "max_tokens")))
     }
+
+    @Test fun `gives up on an answer that takes too long`() {
+        server.enqueue(reply("late").setHeadersDelay(5, java.util.concurrent.TimeUnit.SECONDS))
+        val slow = ClaudeGatekeeper({ "sk-test" }, server.url("/").toString().trimEnd('/'), retries = 0, patience = 1_500)
+        assertEquals(Trouble.NO_CONNECTION, assertThrows(GatekeeperException::class.java) { runBlocking { slow.decide(ctx, hi) } }.trouble)
+    }
+
+    @Test fun `getting ready sends nothing`() = runBlocking {
+        gate().warmUp(GatekeeperSettings()); gate(null).warmUp(GatekeeperSettings())
+        assertEquals(0, server.requestCount)
+    }
 }

@@ -6,6 +6,7 @@ import app.latch.core.*
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
 import com.anthropic.core.JsonValue
+import com.anthropic.core.jsonMapper
 import com.anthropic.errors.*
 import com.anthropic.models.beta.AnthropicBeta
 import com.anthropic.models.beta.messages.BetaJsonOutputFormat
@@ -15,7 +16,10 @@ import com.anthropic.models.beta.messages.BetaStopReason
 import com.anthropic.models.beta.messages.MessageCreateParams
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -33,6 +37,8 @@ class ClaudeGatekeeper(
     private val apiKey: () -> String?,
     private val baseUrl: String? = null,
     private val retries: Int = 1,
+    /** How long to wait for an answer, retries included, before offering the one-minute route. */
+    private val patience: Long = 40_000,
 ) : Gatekeeper {
 
     @Serializable
@@ -60,23 +66,28 @@ class ClaudeGatekeeper(
     suspend fun chat(settings: GatekeeperSettings, turns: List<Turn>): String =
         ask(settings, chatPrompt(settings), turns, null).trim()
 
+    /**
+     * The library's first request spends a while working out how to write its messages, which is slow
+     * on a phone. Doing that ahead of time keeps it out of the wait for an answer. Sends nothing.
+     */
+    suspend fun warmUp(settings: GatekeeperSettings) = withContext(Dispatchers.IO) {
+        try {
+            val key = apiKey()?.takeIf { it.isNotBlank() } ?: return@withContext
+            client(key)
+            jsonMapper().writeValueAsString(request(settings, "", listOf(Turn(true, "Hello")), DECISION_FORMAT)._body())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Only a head start. If something is wrong, the real request will report it.
+        }
+    }
+
     private suspend fun ask(settings: GatekeeperSettings, system: String, turns: List<Turn>, format: BetaJsonOutputFormat?): String {
         val key = apiKey()?.takeIf { it.isNotBlank() } ?: throw GatekeeperException(Trouble.NO_KEY)
-        val output = BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW)
-        format?.let(output::format)
-        val params = MessageCreateParams.builder()
-            .model(settings.model)
-            .maxTokens(4_000)
-            .system(system)
-            .outputConfig(output.build())
-        // A declined request is retried on another model. Haiku has no such fallback.
-        if ("haiku" !in settings.model) params.fallbacksDefault().addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
-        // A conversation has to start with the user; the prompt already mentions the opening line.
-        turns.dropWhile { !it.fromUser }.forEach {
-            if (it.fromUser) params.addUserMessage(it.text) else params.addAssistantMessage(it.raw ?: it.text)
-        }
         val message = try {
-            runInterruptible(Dispatchers.IO) { client(key).beta().messages().create(params.build()) }
+            withTimeout(patience) { runInterruptible(Dispatchers.IO) { client(key).beta().messages().create(request(settings, system, turns, format)) } }
+        } catch (e: TimeoutCancellationException) {
+            throw GatekeeperException(Trouble.NO_CONNECTION, e)
         } catch (e: CancellationException) {
             throw e
         } catch (e: UnauthorizedException) {
@@ -99,6 +110,23 @@ class ClaudeGatekeeper(
         return message.textOrThrow()
     }
 
+    private fun request(settings: GatekeeperSettings, system: String, turns: List<Turn>, format: BetaJsonOutputFormat?): MessageCreateParams {
+        val output = BetaOutputConfig.builder().effort(BetaOutputConfig.Effort.LOW)
+        format?.let(output::format)
+        val params = MessageCreateParams.builder()
+            .model(settings.model)
+            .maxTokens(4_000)
+            .system(system)
+            .outputConfig(output.build())
+        // A declined request is retried on another model. Haiku has no such fallback.
+        if ("haiku" !in settings.model) params.fallbacksDefault().addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
+        // A conversation has to start with the user; the prompt already mentions the opening line.
+        turns.dropWhile { !it.fromUser }.forEach {
+            if (it.fromUser) params.addUserMessage(it.text) else params.addAssistantMessage(it.raw ?: it.text)
+        }
+        return params.build()
+    }
+
     private fun BetaMessage.textOrThrow(): String {
         if (stopReason().orElse(null) != BetaStopReason.END_TURN) throw GatekeeperException(Trouble.OTHER)
         return content().mapNotNull { it.text().orElse(null)?.text() }.lastOrNull()?.takeIf { it.isNotBlank() }
@@ -108,7 +136,7 @@ class ClaudeGatekeeper(
     @Synchronized
     private fun client(key: String): AnthropicClient {
         cached?.let { (k, c) -> if (k == key) return c }
-        val builder = AnthropicOkHttpClient.builder().apiKey(key).maxRetries(retries).timeout(Duration.ofSeconds(45))
+        val builder = AnthropicOkHttpClient.builder().apiKey(key).maxRetries(retries).timeout(Duration.ofSeconds(35))
         baseUrl?.let(builder::baseUrl)
         return builder.build().also { cached = key to it }
     }
