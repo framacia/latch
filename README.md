@@ -1,9 +1,28 @@
 # Latch
 
-An Android app that puts a bolt on the apps that take too much of your time. When an app is closed you can
-ask the Gatekeeper to open it, and say why. English and Spanish, following the phone's language.
+A free Android app that bolts the apps that eat your time. When one is closed, you have to tell the Gatekeeper why
+you want in, and it decides whether you get a few minutes. No account and no ads. In English and Spanish.
 
-It's a personal build inspired by *Threshold: AI App Blocker* for iPhone, with its own name, artwork and code.
+**[Download the latest version](https://github.com/framacia/latch/releases/latest)** (Android 8 or newer, 64-bit phones)
+
+> **This is an early version.** Its features have been tested on emulators, not yet on a range of real phones. If
+> something goes wrong on yours, please [open an issue](https://github.com/framacia/latch/issues) and say which phone
+> and Android version you have.
+
+<table>
+  <tr>
+    <td><img src="docs/images/door.png" width="190" alt="A closed door: TikTok's 30 minutes are used up"></td>
+    <td><img src="docs/images/check-in.png" width="190" alt="A check-in with the Gatekeeper that ends in a 10-minute Pass"></td>
+    <td><img src="docs/images/today.png" width="190" alt="Today: time left and how much of each limit is used"></td>
+    <td><img src="docs/images/focus.png" width="190" alt="A Focus session counting down over a sunset landscape"></td>
+  </tr>
+  <tr>
+    <td>An app is closed</td>
+    <td>Checking in, with Claude</td>
+    <td>Today</td>
+    <td>Focus</td>
+  </tr>
+</table>
 
 ## What it does
 
@@ -11,45 +30,64 @@ It's a personal build inspired by *Threshold: AI App Blocker* for iPhone, with i
 - **Check in:** give a reason, and get a Pass for a few minutes or a five-minute Hold.
 - **Emergency Pass:** 30 minutes to 24 hours, no questions. It ends the day's streak.
 - **Focus:** a timer or Pomodoro that closes the apps you choose.
-- **Insights:** daily use and most used apps. This never leaves the phone.
+- **Insights:** daily use and most used apps.
 
 A limit that is closing something right now can't be edited until it opens again.
 
-## Who decides
+## Install
+
+1. On your phone, open the [latest release](https://github.com/framacia/latch/releases/latest) and download the `.apk` file.
+2. Open it. Android asks you to allow installs from your browser or file manager, because Latch isn't on Google Play.
+3. Open Latch and follow the setup screen. It explains each permission.
+4. Go to **Limits** and add your first one.
+
+**A switch is greyed out?** Try it once, then open phone Settings > Apps > Latch > ⋮ > *Allow restricted settings*.
+
+**Xiaomi, Redmi or Poco?** These phones close background apps, so the setup screen adds two steps:
+
+- *Other permissions > Display pop-up windows while running in the background.* Without it the door can't appear.
+- *Autostart.* Without it, blocking stops when the phone restarts.
+
+**Blocking stops after a while?** Set phone Settings > Apps > Latch > *Battery* to *No restrictions* or *Unrestricted*.
+
+**To update,** install the newer file over the old one. Your limits stay.
+
+## Choose who decides
+
+It starts with **No AI**. You can change that in **Gatekeeper > Choose how it thinks**.
 
 | Choice | Cost | Internet | What it's like |
 |---|---|---|---|
-| **On this phone** | Free | Only for the download | A small model sorts your reason (urgent, a task, passing time, unclear), fixed rules decide, and replies are ready-made. |
-| **Claude** | Your own API key, billed per use | Yes | Real conversation and better judgement. Also gives you a chat, and reads your goals. |
 | **No AI** | Free | No | Write your reason, wait a minute, get 5 minutes. |
+| **On this phone** | Free | Only for the download | A small model sorts your reason (urgent, a task, passing time, unclear), fixed rules decide, and replies are ready-made. |
+| **Claude** | Your own API key, billed per use | Yes | Real conversation and better judgement. |
 
-Any of them falls back to the one-minute wait if it can't answer.
+If the AI can't answer, you get the one-minute wait instead.
 
-The two on-device models come from Hugging Face, under Apache 2.0, and need no account:
+**On this phone** offers two models. Latch suggests one that suits your phone's memory, and tests it after the download.
 
-| Model | Download | Storage | Phone memory | Right in our test |
+| Model | Download | Storage | Phone memory | Reasons sorted correctly |
 |---|---|---|---|---|
 | Qwen3 1.7B | 977 MB | about 2 GB | 6 GB or more | 27 of 30 |
-| Qwen3.5 0.8B | 487 MB | 0.5 GB | 4 GB | 21 of 30 |
+| Qwen3.5 0.8B | 487 MB | 0.5 GB | 4 GB or more | 21 of 30 |
 
-The test is 30 short reasons, half in Spanish, in `PhoneModelTest`. It ran on a computer, not a phone. The app
-tells you how long an answer takes on yours. Words such as "hospital" always count as urgent.
+That was a small test on a computer, half in English and half in Spanish. Expect mistakes. Words such as "hospital"
+always count as urgent.
 
-With Claude, each check-in sends the app's name, why it's closed, the time, today's Passes and Holds for it, your
-goals and what you type. Get a key at <https://platform.claude.com/settings/keys>. Opus 5.6, the default, needs an
-account with 30-day data retention. If it declines a request, another Claude model answers.
+**Claude** needs a [key from the Claude Console](https://platform.claude.com/settings/keys), which is billed separately
+from a Claude subscription. The default model, Opus 5.6, needs an account with 30-day data retention. If it declines a
+request, another Claude model answers.
 
-## Install
+## Privacy
 
-1. Open the APK on the phone and allow installing from that app.
-2. Follow the setup screen. If a switch is greyed out: phone Settings > Apps > Latch > ⋮ > *Allow restricted settings*.
+- Latch has no server, no account, no analytics and no ads.
+- Your limits, your log and your screen time stay on the phone.
+- With **No AI** or **On this phone**, nothing you write leaves the phone. The model comes from Hugging Face.
+- With **Claude**, each check-in sends Anthropic the app's name, why it's closed, the time, today's Passes and Holds for
+  it, your goals and instructions, and what you write. Your key is encrypted on the phone.
 
-**Xiaomi, Redmi and Poco** close background apps, so the setup screen adds two steps:
-
-- **Other permissions > Display pop-up windows while running in the background.** Without it the door can't appear.
-- **Autostart.** Without it, blocking stops when the phone restarts.
-
-If blocking still stops after a while, set Settings > Apps > Latch > *Battery saver* to *No restrictions*.
+Latch asks for *usage access*, to see which app is open, and *display over other apps*, to show the door. It doesn't use
+an accessibility service, so it can't read what's on your screen.
 
 ## Good to know
 
@@ -57,7 +95,7 @@ If blocking still stops after a while, set Settings > Apps > Latch > *Battery sa
 - Video in a floating window (picture-in-picture) isn't counted or blocked.
 - Whoever holds the phone can always uninstall Latch or take its permissions away.
 
-## Build
+## Build it yourself
 
 Needs JDK 21 and the Android SDK (API 36).
 
@@ -68,13 +106,14 @@ Needs JDK 21 and the Android SDK (API 36).
 
 Release builds are signed with the key named in `signing.properties` (`storeFile`, `storePassword`, `keyAlias`,
 `keyPassword`), or with the debug key if that file is missing. Android only installs an update over an app signed
-with the same key, so keep it safe.
+with the same key, so a build of your own can't replace the one from the releases page.
 
 `PhoneModelTest` is skipped unless three variables are set: `LATCH_MODELS` (a folder with the model files),
 `LATCH_NATIVE` (the library's `liblitertlm_jni.so` for your computer, from the `litertlm-jvm` package) and
 `LATCH_JAVA` (Java 25).
 
-## License
+## Credits and license
 
-The code is under the [MIT License](LICENSE). The fonts, Young Serif and Schibsted Grotesk, are under the SIL Open
-Font License; see `licenses/`.
+The code is under the [MIT License](LICENSE). Fonts and libraries keep their own; see [licenses](licenses/README.md).
+
+Latch is inspired by *Threshold: AI App Blocker* for iPhone. It isn't connected to it, and has its own name, artwork and code.
