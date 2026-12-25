@@ -36,7 +36,7 @@ class ClaudeGatekeeperTest {
         server.enqueue(reply(raw))
         assertEquals(GateReply("Yep.", Decision.Pass(10), raw), gate().decide(ctx, hi))
         val req = server.takeRequest()
-        assertEquals("sk-test", req.getHeader("x-api-key"))
+        assertEquals("Bearer sk-test", req.getHeader("Authorization"))
         assertTrue(req.path!!.startsWith("/v1/messages"))
         val body = Json.parseToJsonElement(req.body.readUtf8()).jsonObject
         assertEquals("claude-opus-5-6", body["model"]!!.jsonPrimitive.content)

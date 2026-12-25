@@ -26,15 +26,15 @@ data class BlockedHours(
     val days: Set<Int> = EVERY_DAY,
 )
 
-enum class Personality(val label: String, val voice: String) {
-    GENTLE("Gentle", "Warm and unhurried. Never guilt-trip."),
-    BLUNT("Blunt", "Direct and plain. No cushioning, no insults."),
-    PLAYFUL("Playful", "Light, teasing, a little silly."),
-    WITTY("Witty", "Dry and clever, one good line at most."),
-    ENCOURAGING("Encouraging", "A coach who notices effort and progress."),
-    REFLECTIVE("Reflective", "Calm. Ask what is underneath the urge."),
-    SCEPTICAL("Sceptical", "Politely unconvinced. Ask for specifics."),
-    CONCISE("Concise", "As few words as possible."),
+enum class Personality(val label: String, val voice: String, val sample: String) {
+    GENTLE("Gentle", "Warm and unhurried. Never guilt-trip.", "It'll still be there after dinner. What's going on?"),
+    BLUNT("Blunt", "Direct and plain. No cushioning, no insults.", "For what?"),
+    PLAYFUL("Playful", "Light, teasing, a little silly.", "Ooh, nice try. What's the mission?"),
+    WITTY("Witty", "Dry and clever, one good line at most.", "The feed has managed without you for an hour. Brave feed."),
+    ENCOURAGING("Encouraging", "A coach who notices effort and progress.", "You've done well today. Is this worth spending it on?"),
+    REFLECTIVE("Reflective", "Calm. Ask what is underneath the urge.", "What were you feeling just before you reached for it?"),
+    SCEPTICAL("Sceptical", "Politely unconvinced. Ask for specifics.", "Ten minutes of what, exactly?"),
+    CONCISE("Concise", "As few words as possible.", "Why?"),
 }
 
 @Serializable

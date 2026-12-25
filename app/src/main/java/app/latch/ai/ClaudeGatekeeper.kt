@@ -40,7 +40,7 @@ class ClaudeGatekeeper(
     private var cached: Pair<String, AnthropicClient>? = null
 
     override suspend fun decide(context: CheckInContext, turns: List<Turn>): GateReply {
-        val text = ask(context.settings, systemPrompt(context), turns, DECISION_FORMAT)
+        val text = ask(context.settings, systemPrompt(context, mustDecide = turns.count { it.fromUser } >= 5), turns, DECISION_FORMAT)
         val wire = try {
             json.decodeFromString<Wire>(text)
         } catch (e: SerializationException) {

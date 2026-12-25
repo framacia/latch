@@ -55,7 +55,11 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.maxParallelForks = 2; it.maxHeapSize = "2g" }
+            all {
+                it.maxParallelForks = 2
+                it.maxHeapSize = "2g"
+                it.systemProperty("roborazzi.test.record", "true")
+            }
         }
     }
 }

@@ -1,0 +1,8 @@
+<resources>
+    <color name="pine">#FF0F1C16</color>
+    <style name="Theme.Latch" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pine</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
