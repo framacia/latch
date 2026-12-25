@@ -5,9 +5,9 @@ you want in, and it decides whether you get a few minutes. No account and no ads
 
 **[Download the latest version](https://github.com/framacia/latch/releases/latest)** (Android 8 or newer, 64-bit phones)
 
-> **This is an early version.** So far it has only been tested on emulators, not on real phones. If something goes
-> wrong on yours, please [open an issue](https://github.com/framacia/latch/issues) and say which phone and Android
-> version you have.
+> **This is an early version.** So far it has been tried on emulators and on one real phone, a Poco M4 Pro. If
+> something goes wrong on yours, please [open an issue](https://github.com/framacia/latch/issues) and say which phone
+> and Android version you have.
 
 <table>
   <tr>
