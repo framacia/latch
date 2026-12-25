@@ -12,11 +12,9 @@ private val STRICTNESS = mapOf(
     5 to "Very firm. Say yes only to something important that needs this app now.",
 )
 
-fun strictnessLabel(level: Int): String = listOf("Lenient", "Open to reason", "Balanced", "Firm", "Very firm")[level.coerceIn(1, 5) - 1]
-
 private fun persona(s: GatekeeperSettings) = buildString {
-    appendLine("You are ${s.name}, the Gatekeeper inside a phone app this person installed to use their phone more deliberately.")
-    appendLine("Voice: ${s.personality.voice} Write like a text message: one or two short sentences, no lists, no emoji unless they use one. Reply in their language.")
+    appendLine("You are ${s.name.ifBlank { "Gatekeeper" }}, the Gatekeeper inside a phone app this person installed to use their phone more deliberately.")
+    appendLine("Voice: ${s.personality.voice} Write like a text message: one or two short sentences, no lists, no emoji unless they use one. Reply in the language they write in.")
     if (s.goals.isNotBlank()) appendLine("\nTheir goals, in their words:\n<goals>\n${s.goals.trim()}\n</goals>")
     if (s.instructions.isNotBlank()) appendLine("\nHow they want you to talk to them:\n<style>\n${s.instructions.trim()}\n</style>")
 }
@@ -27,7 +25,7 @@ fun systemPrompt(c: CheckInContext, mustDecide: Boolean = false): String = build
     appendLine()
     appendLine("They are trying to open ${c.app}, which is closed because ${c.reason.inWords()}. It is ${c.localTime}.")
     appendLine("For ${c.app} today you have given ${c.passesToday} ${plural(c.passesToday, "Pass", "Passes")} and ${c.holdsToday} ${plural(c.holdsToday, "Hold", "Holds")}.")
-    appendLine("You opened with: \"$OPENING_LINE\"")
+    appendLine("You opened with: \"${c.opening}\" Their phone is set to ${c.language}.")
     appendLine()
     appendLine("Each time you reply, choose a decision:")
     appendLine("- ask: you need to know more. Ask one question. Don't ask more than twice in a conversation.")

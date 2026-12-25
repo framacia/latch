@@ -24,6 +24,9 @@ data class CheckInContext(
     val localTime: String,
     val passesToday: Int,
     val holdsToday: Int,
+    /** The first thing they see, and the language they see it in. */
+    val opening: String = OPENING_LINE,
+    val language: String = "English",
 )
 
 enum class Trouble { NO_KEY, BAD_KEY, BILLING, BUSY, NO_CONNECTION, OTHER }
@@ -66,7 +69,7 @@ class CheckIn(private val gatekeeper: Gatekeeper, private val context: CheckInCo
         val outcome: Outcome = Outcome.Talking,
     )
 
-    private val _state = MutableStateFlow(State())
+    private val _state = MutableStateFlow(State(listOf(Turn(false, context.opening))))
     val state: StateFlow<State> = _state.asStateFlow()
 
     suspend fun send(text: String) {

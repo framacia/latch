@@ -1,5 +1,7 @@
 package app.latch.ui
 
+import androidx.compose.ui.res.stringResource
+import app.latch.R
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -70,8 +72,8 @@ fun Ticket(
     detail: String? = null,
     corner: String? = null,
     kindColor: Color = Ink.OnStockMuted,
-    pullLabel: String = "Pull",
-    pullDescription: String = "Start",
+    pullLabel: String = stringResource(R.string.pull),
+    pullDescription: String = pullLabel,
     footer: (@Composable RowScope.() -> Unit)? = null,
     onPull: (() -> Unit)? = null,
 ) {

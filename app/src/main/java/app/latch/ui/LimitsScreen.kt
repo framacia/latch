@@ -1,5 +1,8 @@
 package app.latch.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import app.latch.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,44 +33,45 @@ class LimitsActions(
 fun LimitsScreen(config: AppConfig, usage: Map<String, Long>, on: LimitsActions) {
     val here = Instant.ofEpochMilli(rememberNow()).atZone(ZoneId.systemDefault())
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Side).padding(bottom = 24.dp)) {
-        ScreenTitle("Limits")
-        Note("What closes, and when. A limit that is blocking something right now can't be changed until it opens again.")
+        ScreenTitle(stringResource(R.string.limits))
+        Note(stringResource(R.string.limits_note))
 
-        SectionTitle("Daily limits")
+        SectionTitle(stringResource(R.string.daily_limits))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             config.limits.forEach { l ->
                 Panel(onClick = { on.openLimit(l) }) {
                     IconRow(l.apps)
                     Text(appNames(l.apps), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
                     Note(limitText(l))
-                    if (isLocked(l, here, usage)) Note("Closed until midnight", color = Ink.Brass)
+                    if (isLocked(l, here, usage)) Note(stringResource(R.string.closed_midnight), color = Ink.Brass)
                 }
             }
-            SecondaryButton("Add a daily limit", Modifier.fillMaxWidth(), onClick = on.addLimit)
+            SecondaryButton(stringResource(R.string.add_limit), Modifier.fillMaxWidth(), onClick = on.addLimit)
         }
 
-        SectionTitle("Blocked hours")
+        SectionTitle(stringResource(R.string.blocked_hours))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             config.hours.forEach { h ->
                 Panel(onClick = { on.openHours(h) }) {
                     IconRow(h.apps)
-                    Text(h.name.ifBlank { "Blocked hours" }, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
-                    Note("${minuteText(h.startMinute)} to ${minuteText(h.endMinute)}, ${daysText(h.days)}")
-                    h.activeUntil(here)?.let { Note("On until ${timeText(it)}", color = Ink.Brass) }
+                    Text(h.name.ifBlank { stringResource(R.string.blocked_hours) }, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
+                    Note(stringResource(R.string.hours_range, minuteText(h.startMinute), minuteText(h.endMinute), daysText(h.days)))
+                    h.activeUntil(here)?.let { Note(stringResource(R.string.on_until, atTime(it)), color = Ink.Brass) }
                 }
             }
-            SecondaryButton("Add blocked hours", Modifier.fillMaxWidth(), onClick = on.addHours)
+            SecondaryButton(stringResource(R.string.add_hours), Modifier.fillMaxWidth(), onClick = on.addHours)
         }
     }
 }
 
+@Composable
 fun limitText(l: AppLimit): String {
     val how = when {
-        l.apps.size == 1 -> ""
-        l.shared -> " together"
-        else -> " each"
+        l.apps.size == 1 -> R.string.limit_one
+        l.shared -> R.string.limit_shared
+        else -> R.string.limit_each
     }
-    return "${minutesText(l.minutes)}$how, ${daysText(l.days)}"
+    return stringResource(how, minutesText(l.minutes), daysText(l.days))
 }
 
 @Composable
@@ -81,11 +85,11 @@ private fun IconRow(apps: List<String>) {
 @Composable
 private fun AppsField(apps: List<String>, locked: Boolean, onPick: () -> Unit) {
     Panel(onClick = if (locked) null else onPick) {
-        if (apps.isEmpty()) Text("Choose apps", color = Ink.Lichen, style = MaterialTheme.typography.titleMedium)
+        if (apps.isEmpty()) Text(stringResource(R.string.choose_apps), color = Ink.Lichen, style = MaterialTheme.typography.titleMedium)
         else {
             IconRow(apps)
             Text(appNames(apps), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.titleMedium)
-            if (!locked) Note("Tap to change", color = Ink.Lichen)
+            if (!locked) Note(stringResource(R.string.tap_to_change), color = Ink.Lichen)
         }
     }
 }
@@ -99,24 +103,24 @@ fun LimitEditor(initial: AppLimit?, installed: List<InstalledApp>?, locked: Bool
     var picking by remember { mutableStateOf(false) }
 
     if (picking) return AppPicker(installed, apps, onDone = { apps = it; picking = false }, onClose = { picking = false })
-    Page(if (initial == null) "New limit" else "Daily limit", onClose, bottom = {
-        if (locked) Note("This limit is closed for today, so it can't be changed until midnight. To get in, open the app and check in.", color = Ink.Brass)
+    Page(stringResource(if (initial == null) R.string.new_limit else R.string.daily_limit), onClose, bottom = {
+        if (locked) Note(stringResource(R.string.limit_locked), color = Ink.Brass)
         else {
-            PrimaryButton("Save limit", Modifier.fillMaxWidth(), enabled = apps.isNotEmpty()) {
+            PrimaryButton(stringResource(R.string.save_limit), Modifier.fillMaxWidth(), enabled = apps.isNotEmpty()) {
                 onSave(AppLimit(initial?.id ?: UUID.randomUUID().toString(), apps, minutes, shared && apps.size > 1, days))
             }
-            if (initial != null) QuietButton("Delete limit", Modifier.align(Alignment.CenterHorizontally), color = Ink.Brick, onClick = onDelete)
+            if (initial != null) QuietButton(stringResource(R.string.delete_limit), Modifier.align(Alignment.CenterHorizontally), color = Ink.Brick, onClick = onDelete)
         }
     }) {
         AppsField(apps, locked) { picking = true }
-        SectionTitle("Time per day")
-        Stepper(minutesText(minutes), "time per day", { minutes = stepDown(minutes) }, { minutes = stepUp(minutes) }, canLess = !locked && minutes > 1, canMore = !locked && minutes < 8 * 60)
+        SectionTitle(stringResource(R.string.time_per_day))
+        Stepper(minutesText(minutes), stringResource(R.string.time_per_day).lowercase(), { minutes = stepDown(minutes) }, { minutes = stepUp(minutes) }, canLess = !locked && minutes > 1, canMore = !locked && minutes < 8 * 60)
         if (apps.size > 1 && !locked) {
             Spacer(Modifier.height(16.dp))
-            Choice(listOf(false to "Each app", true to "Shared"), shared) { shared = it }
-            Note(if (shared) "All ${apps.size} apps use up the same ${minutesText(minutes)}." else "Every app gets its own ${minutesText(minutes)}.", Modifier.padding(top = 10.dp))
+            Choice(listOf(false to stringResource(R.string.each_app), true to stringResource(R.string.shared)), shared) { shared = it }
+            Note(if (shared) stringResource(R.string.shared_note, apps.size, minutesText(minutes)) else stringResource(R.string.each_note, minutesText(minutes)), Modifier.padding(top = 10.dp))
         }
-        SectionTitle("Days")
+        SectionTitle(stringResource(R.string.days))
         DayPicker(days) { if (!locked) days = it }
     }
 }
@@ -126,7 +130,8 @@ private fun stepDown(m: Int) = if (m <= 5) m - 1 else if (m <= 60) m - 5 else m 
 
 @Composable
 fun HoursEditor(initial: BlockedHours?, installed: List<InstalledApp>?, locked: Boolean, onSave: (BlockedHours) -> Unit, onDelete: () -> Unit, onClose: () -> Unit) {
-    var name by remember { mutableStateOf(initial?.name ?: "Wind down") }
+    val windDown = stringResource(R.string.wind_down)
+    var name by remember { mutableStateOf(initial?.name ?: windDown) }
     var apps by remember { mutableStateOf(initial?.apps.orEmpty()) }
     var start by remember { mutableIntStateOf(initial?.startMinute ?: (22 * 60)) }
     var end by remember { mutableIntStateOf(initial?.endMinute ?: (7 * 60)) }
@@ -138,26 +143,26 @@ fun HoursEditor(initial: BlockedHours?, installed: List<InstalledApp>?, locked: 
     clock?.let { isStart ->
         TimeDialog(if (isStart) start else end, onPick = { if (isStart) start = it else end = it; clock = null }, onClose = { clock = null })
     }
-    Page(if (initial == null) "New blocked hours" else "Blocked hours", onClose, bottom = {
-        if (locked) Note("These hours are on right now, so they can't be changed until they end. To get in, open the app and check in.", color = Ink.Brass)
+    Page(stringResource(if (initial == null) R.string.new_hours else R.string.blocked_hours), onClose, bottom = {
+        if (locked) Note(stringResource(R.string.hours_locked), color = Ink.Brass)
         else {
-            if (start == end) Note("Start and end can't be the same time.", color = Ink.Brick)
-            PrimaryButton("Save hours", Modifier.fillMaxWidth(), enabled = apps.isNotEmpty() && start != end) {
+            if (start == end) Note(stringResource(R.string.same_time), color = Ink.Brick)
+            PrimaryButton(stringResource(R.string.save_hours), Modifier.fillMaxWidth(), enabled = apps.isNotEmpty() && start != end) {
                 onSave(BlockedHours(initial?.id ?: UUID.randomUUID().toString(), name.trim(), apps, start, end, days))
             }
-            if (initial != null) QuietButton("Delete hours", Modifier.align(Alignment.CenterHorizontally), color = Ink.Brick, onClick = onDelete)
+            if (initial != null) QuietButton(stringResource(R.string.delete_hours), Modifier.align(Alignment.CenterHorizontally), color = Ink.Brick, onClick = onDelete)
         }
     }) {
-        if (!locked) { Field(name, { name = it }, "Name"); Spacer(Modifier.height(14.dp)) }
+        if (!locked) { Field(name, { name = it }, stringResource(R.string.name)); Spacer(Modifier.height(14.dp)) }
         AppsField(apps, locked) { picking = true }
-        SectionTitle("Closed from")
+        SectionTitle(stringResource(R.string.closed_from))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SecondaryButton(minuteText(start), Modifier.weight(1f), enabled = !locked) { clock = true }
-            Note("until")
+            Note(stringResource(R.string.until))
             SecondaryButton(minuteText(end), Modifier.weight(1f), enabled = !locked) { clock = false }
         }
-        if (end < start) Note("Ends the next morning.", Modifier.padding(top = 10.dp))
-        SectionTitle(if (end < start) "Nights starting on" else "Days")
+        if (end < start) Note(stringResource(R.string.next_morning), Modifier.padding(top = 10.dp))
+        SectionTitle(stringResource(if (end < start) R.string.nights else R.string.days))
         DayPicker(days) { if (!locked) days = it }
     }
 }
@@ -168,8 +173,8 @@ private fun TimeDialog(minute: Int, onPick: (Int) -> Unit, onClose: () -> Unit) 
     val is24 = android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)
     val state = rememberTimePickerState(minute / 60, minute % 60, is24)
     AlertDialog(onClose, containerColor = Ink.Moss,
-        confirmButton = { QuietButton("Set time") { onPick(state.hour * 60 + state.minute) } },
-        dismissButton = { QuietButton("Cancel", color = Ink.Muted, onClick = onClose) },
+        confirmButton = { QuietButton(stringResource(R.string.set_time)) { onPick(state.hour * 60 + state.minute) } },
+        dismissButton = { QuietButton(stringResource(R.string.cancel), color = Ink.Muted, onClick = onClose) },
         text = { Box(Modifier.fillMaxWidth(), Alignment.Center) { TimePicker(state, colors = TimePickerDefaults.colors(clockDialColor = Ink.Pine, timeSelectorUnselectedContainerColor = Ink.Pine)) } })
 }
 
@@ -180,8 +185,8 @@ fun AppPicker(installed: List<InstalledApp>?, selected: List<String>, onDone: (L
     // Chosen apps first, in the order they had when the list opened, so rows don't jump under your finger.
     val ordered = remember(installed) { installed.orEmpty().sortedBy { it.pkg !in selected } }
     Column(Modifier.fillMaxSize().background(Ink.Pine).safeDrawingPadding()) {
-        ScreenTitle("Choose apps", Modifier.padding(horizontal = Side)) { CloseButton(onClose) }
-        Field(query, { query = it }, "Search", Modifier.padding(horizontal = Side))
+        ScreenTitle(stringResource(R.string.choose_apps), Modifier.padding(horizontal = Side)) { CloseButton(onClose) }
+        Field(query, { query = it }, stringResource(R.string.search), Modifier.padding(horizontal = Side))
         val shown = ordered.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp)) {
             items(shown, key = { it.pkg }) { app ->
@@ -192,10 +197,10 @@ fun AppPicker(installed: List<InstalledApp>?, selected: List<String>, onDone: (L
                     Checkbox(on, null, colors = CheckboxDefaults.colors(checkedColor = Ink.Lichen, checkmarkColor = Ink.Pine, uncheckedColor = Ink.Muted))
                 }
             }
-            if (installed == null) item { Note("Looking up your apps…", Modifier.padding(horizontal = Side)) }
-            else if (shown.isEmpty()) item { Note("No app matches \"$query\".", Modifier.padding(horizontal = Side)) }
+            if (installed == null) item { Note(stringResource(R.string.looking_up), Modifier.padding(horizontal = Side)) }
+            else if (shown.isEmpty()) item { Note(stringResource(R.string.no_match, query), Modifier.padding(horizontal = Side)) }
         }
-        PrimaryButton(if (chosen.isEmpty()) "Choose at least one" else if (chosen.size == 1) "Use 1 app" else "Use ${chosen.size} apps", Modifier.fillMaxWidth().padding(horizontal = Side, vertical = 12.dp), enabled = chosen.isNotEmpty()) {
+        PrimaryButton(if (chosen.isEmpty()) stringResource(R.string.choose_one) else pluralStringResource(R.plurals.use_apps, chosen.size, chosen.size), Modifier.fillMaxWidth().padding(horizontal = Side, vertical = 12.dp), enabled = chosen.isNotEmpty()) {
             // Keep the order apps were in; add new ones after.
             onDone(selected.filter { it in chosen } + ordered.map { it.pkg }.filter { it in chosen && it !in selected })
         }

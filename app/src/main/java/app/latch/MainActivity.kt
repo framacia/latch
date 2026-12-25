@@ -1,5 +1,6 @@
 package app.latch
 
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -11,6 +12,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -37,12 +39,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
 
-enum class Tab(val label: String, val icon: Int) {
-    TODAY("Today", R.drawable.ic_today),
-    LIMITS("Limits", R.drawable.ic_limits),
-    FOCUS("Focus", R.drawable.ic_focus),
-    INSIGHTS("Insights", R.drawable.ic_insights),
-    KEEPER("Gatekeeper", R.drawable.ic_keeper),
+enum class Tab(@StringRes val label: Int, val icon: Int) {
+    TODAY(R.string.today, R.drawable.ic_today),
+    LIMITS(R.string.limits, R.drawable.ic_limits),
+    FOCUS(R.string.focus, R.drawable.ic_focus),
+    INSIGHTS(R.string.insights, R.drawable.ic_insights),
+    KEEPER(R.string.keeper, R.drawable.ic_keeper),
 }
 
 /** Full-screen pages that open on top of the tabs. */
@@ -63,7 +65,7 @@ class MainActivity : ComponentActivity() {
     private var hasKey by mutableStateOf(false)
     private var keyCheck by mutableStateOf<KeyCheck>(KeyCheck.Idle)
 
-    private var chat by mutableStateOf(listOf(Turn(false, "I'm here. What's on your mind?")))
+    private var chat by mutableStateOf(emptyList<Turn>())
     private var chatThinking by mutableStateOf(false)
     private var chatTrouble by mutableStateOf<Trouble?>(null)
 
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        chat = listOf(Turn(false, getString(R.string.chat_opening)))
         follow(intent)
         setContent { LatchTheme(remember { PhoneAppNames(latch.catalog) }) { Root() } }
     }
@@ -134,7 +137,7 @@ class MainActivity : ComponentActivity() {
             Route.Key -> KeyPage(config.gatekeeper.model, hasKey, keyCheck, ::saveKey,
                 onRemove = { latch.vault.clear(); hasKey = false; keyCheck = KeyCheck.Idle },
                 onModel = { m -> repo.updateGatekeeper { it.copy(model = m) } }, onClose = { keyCheck = KeyCheck.Idle; route = null })
-            Route.Chat -> ChatPage(config.gatekeeper.name, chat, chatThinking, chatTrouble, ::say, ::answer) { route = null }
+            Route.Chat -> ChatPage(keeperName(config.gatekeeper), chat, chatThinking, chatTrouble, ::say, ::answer) { route = null }
             Route.Setup -> SetupScreen(permissions, false, setupActions { route = null })
             null -> Column(Modifier.fillMaxSize().background(Ink.Pine).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
                 Box(Modifier.weight(1f)) {
@@ -183,7 +186,7 @@ class MainActivity : ComponentActivity() {
         keyCheck = KeyCheck.Checking
         lifecycleScope.launch {
             keyCheck = try {
-                latch.gatekeeper.chat(latch.repo.config.value.gatekeeper, listOf(Turn(true, "Hello! Just testing that you can hear me.")))
+                latch.gatekeeper.chat(keeper(), listOf(Turn(true, "Hello! Just testing that you can hear me.")))
                 KeyCheck.Works
             } catch (e: GatekeeperException) {
                 KeyCheck.Failed(e.trouble)
@@ -202,7 +205,7 @@ class MainActivity : ComponentActivity() {
         chatThinking = true
         lifecycleScope.launch {
             try {
-                chat = chat + Turn(false, latch.gatekeeper.chat(latch.repo.config.value.gatekeeper, chat))
+                chat = chat + Turn(false, latch.gatekeeper.chat(keeper(), chat))
             } catch (e: GatekeeperException) {
                 chatTrouble = e.trouble
             } finally {
@@ -224,7 +227,7 @@ fun TabBar(tab: Tab, onPick: (Tab) -> Unit) {
             val on = t == tab
             Column(Modifier.weight(1f).selectable(on, role = Role.Tab) { onPick(t) }.padding(top = 10.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(painterResource(t.icon), null, Modifier.size(24.dp), tint = if (on) Ink.Brass else Ink.Muted)
-                Text(t.label, Modifier.padding(top = 3.dp), color = if (on) Ink.Text else Ink.Muted, style = MaterialTheme.typography.labelMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
+                Text(stringResource(t.label), Modifier.padding(top = 3.dp), color = if (on) Ink.Text else Ink.Muted, style = MaterialTheme.typography.labelMedium.copy(fontSize = androidx.compose.ui.unit.TextUnit(12f, androidx.compose.ui.unit.TextUnitType.Sp)), softWrap = false)
             }
         }
     }

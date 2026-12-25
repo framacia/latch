@@ -1,5 +1,8 @@
 package app.latch.ui
 
+import androidx.compose.ui.res.stringResource
+import app.latch.R
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -110,19 +113,13 @@ fun AppIcon(pkg: String, size: Dp = 36.dp) {
     }
 }
 
-/** "Instagram", "Instagram and TikTok", "Instagram, TikTok and 3 more". */
+/** "Instagram", "Instagram and TikTok", "Instagram, TikTok and 3 more", in the phone's language. */
 @Composable
 fun appNames(pkgs: List<String>): String {
     val names = LocalAppNames.current
-    return joinNames(pkgs.map(names::label))
-}
-
-fun joinNames(l: List<String>): String = when (l.size) {
-    0 -> "No apps"
-    1 -> l[0]
-    2 -> "${l[0]} and ${l[1]}"
-    3 -> "${l[0]}, ${l[1]} and ${l[2]}"
-    else -> "${l[0]}, ${l[1]} and ${l.size - 2} more"
+    if (pkgs.isEmpty()) return stringResource(R.string.no_apps)
+    val shown = if (pkgs.size <= 3) pkgs.map(names::label) else pkgs.take(2).map(names::label) + stringResource(R.string.more_apps, pkgs.size - 2)
+    return ListFormatter.getInstance().format(shown)
 }
 
 @Composable
@@ -143,9 +140,9 @@ fun <T> Choice(options: List<Pair<T, String>>, selected: T, modifier: Modifier =
 fun Stepper(value: String, label: String, onLess: () -> Unit, onMore: () -> Unit, modifier: Modifier = Modifier, canLess: Boolean = true, canMore: Boolean = true) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(value, Modifier.weight(1f), style = MaterialTheme.typography.displayMedium)
-        RoundButton("Less, $label", canLess, onLess) { drawMinus() }
+        RoundButton(stringResource(R.string.less_of, label), canLess, onLess) { drawMinus() }
         Spacer(Modifier.width(10.dp))
-        RoundButton("More, $label", canMore, onMore) { drawMinus(); drawPlusBar() }
+        RoundButton(stringResource(R.string.more_of, label), canMore, onMore) { drawMinus(); drawPlusBar() }
     }
 }
 
@@ -167,7 +164,7 @@ fun RoundButton(description: String, enabled: Boolean = true, onClick: () -> Uni
 fun AddButton(description: String, onClick: () -> Unit) = RoundButton(description, true, onClick) { drawMinus(); drawPlusBar() }
 
 @Composable
-fun CloseButton(onClick: () -> Unit, description: String = "Close") = RoundButton(description, true, onClick) {
+fun CloseButton(onClick: () -> Unit, description: String = stringResource(R.string.close)) = RoundButton(description, true, onClick) {
     val a = size.width * 0.37f
     val b = size.width * 0.63f
     drawLine(Ink.Text, Offset(a, a), Offset(b, b), 2.2.dp.toPx(), StrokeCap.Round)
@@ -177,13 +174,14 @@ fun CloseButton(onClick: () -> Unit, description: String = "Close") = RoundButto
 @Composable
 fun DayPicker(days: Set<Int>, onChange: (Set<Int>) -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { i, name ->
-            val on = i + 1 in days
+        java.time.DayOfWeek.entries.forEach { day ->
+            val on = day.value in days
+            val full = day.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.getDefault())
             Box(
                 Modifier.size(43.dp).clip(CircleShape).background(if (on) Ink.Lichen else Ink.Moss)
-                    .toggleable(on, role = Role.Checkbox) { if (it) onChange(days + (i + 1)) else if (days.size > 1) onChange(days - (i + 1)) },
+                    .toggleable(on, role = Role.Checkbox) { if (it) onChange(days + day.value) else if (days.size > 1) onChange(days - day.value) },
                 Alignment.Center,
-            ) { Text(name.take(2), color = if (on) Ink.Pine else Ink.Muted, style = MaterialTheme.typography.labelMedium) }
+            ) { Text(full.take(2).replaceFirstChar(Char::uppercase), Modifier.semantics { contentDescription = full }, color = if (on) Ink.Pine else Ink.Muted, style = MaterialTheme.typography.labelMedium) }
         }
     }
 }

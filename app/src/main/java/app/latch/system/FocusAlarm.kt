@@ -9,7 +9,9 @@ import app.latch.core.Phase
 import app.latch.core.Session
 import app.latch.core.nextChangeAt
 import app.latch.core.phaseAt
+import app.latch.R
 import app.latch.latch
+import app.latch.ui.minutesText
 
 /** Rings when a focus round or break ends, even if the phone is asleep. */
 class FocusAlarm : BroadcastReceiver() {
@@ -17,8 +19,8 @@ class FocusAlarm : BroadcastReceiver() {
         if (announceIfDone(context)) return
         val session = context.latch.repo.live.value.session ?: return
         when (phaseAt(session, System.currentTimeMillis())) {
-            is Phase.Break -> Notices.focus(context, "Break time", "Five minutes. Your apps are open.")
-            is Phase.Focus -> Notices.focus(context, "Back to focus", "Your apps are closed again.")
+            is Phase.Break -> Notices.focus(context, context.getString(R.string.break_time), context.getString(R.string.break_time_note))
+            is Phase.Focus -> Notices.focus(context, context.getString(R.string.back_to_focus), context.getString(R.string.back_to_focus_note))
             Phase.Done -> Unit
         }
         sync(context)
@@ -41,7 +43,7 @@ class FocusAlarm : BroadcastReceiver() {
         fun announceIfDone(context: Context): Boolean {
             val done: Session = context.latch.repo.finishSessionIfDone() ?: return false
             val minutes = done.focusMinutes * if (done.pomodoro) done.rounds else 1
-            Notices.focus(context, "Focus finished", "$minutes minutes, all yours.")
+            Notices.focus(context, context.getString(R.string.focus_finished), context.getString(R.string.focus_finished_note, minutesText(minutes)))
             return true
         }
     }

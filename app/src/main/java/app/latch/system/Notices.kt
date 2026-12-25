@@ -18,17 +18,17 @@ object Notices {
 
     fun createChannels(context: Context) {
         val m = context.getSystemService(NotificationManager::class.java)
-        m.createNotificationChannel(NotificationChannel(GUARD, "Latch is on", NotificationManager.IMPORTANCE_LOW).apply {
-            description = "Stays visible while Latch is watching your apps."
+        m.createNotificationChannel(NotificationChannel(GUARD, context.getString(R.string.n_guard), NotificationManager.IMPORTANCE_LOW).apply {
+            description = context.getString(R.string.n_guard_about)
             setShowBadge(false)
         })
-        m.createNotificationChannel(NotificationChannel(FOCUS, "Focus timer", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Tells you when a focus round or break ends."
+        m.createNotificationChannel(NotificationChannel(FOCUS, context.getString(R.string.n_focus), NotificationManager.IMPORTANCE_HIGH).apply {
+            description = context.getString(R.string.n_focus_about)
         })
     }
 
     fun guard(context: Context, text: String): Notification = base(context, GUARD)
-        .setContentTitle("Latch is on")
+        .setContentTitle(context.getString(R.string.n_guard))
         .setContentText(text)
         .setOngoing(true)
         .setOnlyAlertOnce(true)

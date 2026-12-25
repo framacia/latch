@@ -13,6 +13,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import app.latch.BlockActivity
+import app.latch.R
 import app.latch.core.EventWindow
 import app.latch.core.Phase
 import app.latch.core.UsageLedger
@@ -21,7 +22,7 @@ import app.latch.core.phaseAt
 import app.latch.core.verdict
 import app.latch.data.Repository
 import app.latch.latch
-import app.latch.ui.timeText
+import app.latch.ui.atTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,7 +61,7 @@ class GuardService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (android.os.Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, Notices.GUARD_ID, Notices.guard(this, "Starting up"), type)
+        ServiceCompat.startForeground(this, Notices.GUARD_ID, Notices.guard(this, getString(R.string.n_starting)), type)
         if (!watching) {
             watching = true
             scope.launch { watch(latch.repo, latch.catalog) }
@@ -77,7 +78,7 @@ class GuardService : Service() {
     private suspend fun watch(repo: Repository, catalog: AppCatalog) {
         while (scope.isActive) {
             if (!Permissions.of(this).canGuard) {
-                Notices.update(this, "Paused: open Latch to give it permission")
+                Notices.update(this, getString(R.string.n_paused))
                 delay(3_000)
                 continue
             }
@@ -148,19 +149,18 @@ class GuardService : Service() {
 
         private fun describe(now: Long): String {
             val live = repo.live.value
-            fun until(ms: Long) = timeText(ms)
             val pass = live.passes.entries.filter { it.value.endsAt > now }.minByOrNull { it.value.endsAt }
             val session = live.session
             return when {
-                live.emergencyUntil > now -> "Emergency Pass: everything is open until ${until(live.emergencyUntil)}"
-                pass != null -> "${catalog.label(pass.key)} is open until ${until(pass.value.endsAt)}"
-                session?.pausedAt != null -> "Focus is paused"
+                live.emergencyUntil > now -> getString(R.string.n_emergency, atTime(live.emergencyUntil))
+                pass != null -> getString(R.string.n_pass, catalog.label(pass.key), atTime(pass.value.endsAt))
+                session?.pausedAt != null -> getString(R.string.n_focus_paused)
                 session != null -> when (val p = phaseAt(session, now)) {
-                    is Phase.Focus -> "Focusing until ${until(now + p.leftMs)}"
-                    is Phase.Break -> "On a break until ${until(now + p.leftMs)}"
-                    Phase.Done -> "Focus finished"
+                    is Phase.Focus -> getString(R.string.n_focusing, atTime(now + p.leftMs))
+                    is Phase.Break -> getString(R.string.n_break, atTime(now + p.leftMs))
+                    Phase.Done -> getString(R.string.focus_finished)
                 }
-                else -> repo.config.value.guardedApps.size.let { if (it == 1) "Watching 1 app" else "Watching $it apps" }
+                else -> repo.config.value.guardedApps.size.let { resources.getQuantityString(R.plurals.n_watching, it, it) }
             }
         }
 

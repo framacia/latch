@@ -1,5 +1,7 @@
 package app.latch.ui
 
+import androidx.compose.ui.res.stringResource
+import app.latch.R
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.background
@@ -28,24 +30,24 @@ class SetupActions(
 fun SetupScreen(p: Permissions, firstRun: Boolean, on: SetupActions) {
     Column(Modifier.fillMaxSize().background(Ink.Pine).safeDrawingPadding()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Bolt(listOf(p.usage, p.overlay, p.notifications, p.battery).count { it } / 4f, "Setup progress", Modifier.padding(top = 20.dp), height = 96.dp)
+            Bolt(listOf(p.usage, p.overlay, p.notifications, p.battery).count { it } / 4f, stringResource(R.string.setup_progress), Modifier.padding(top = 20.dp), height = 96.dp)
             Column(Modifier.padding(horizontal = Side).padding(top = 24.dp, bottom = 24.dp)) {
-                Text(if (firstRun) "Put a latch on the apps that take too much" else "Permissions", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-                Text("Latch needs your phone's help with a few things.", Modifier.padding(top = 10.dp, bottom = 20.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(if (firstRun) R.string.setup_title else R.string.permissions), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                Text(stringResource(R.string.setup_note), Modifier.padding(top = 10.dp, bottom = 20.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Step("See which app is open", "Usage access. This is how time is counted.", p.usage, on.usage)
-                    Step("Show the closed door", "Display over other apps. This is how an app is covered.", p.overlay, on.overlay)
-                    Step("Tell you when focus ends", "Notifications. Also shows that Latch is on.", p.notifications, on.notifications)
-                    Step("Keep running", "Turn off battery limits for Latch, so your phone doesn't put it to sleep.", p.battery, on.battery)
+                    Step(stringResource(R.string.step_usage), stringResource(R.string.step_usage_note), p.usage, on.usage)
+                    Step(stringResource(R.string.step_overlay), stringResource(R.string.step_overlay_note), p.overlay, on.overlay)
+                    Step(stringResource(R.string.step_notify), stringResource(R.string.step_notify_note), p.notifications, on.notifications)
+                    Step(stringResource(R.string.step_battery), stringResource(R.string.step_battery_note), p.battery, on.battery)
                 }
                 if (!p.canGuard) {
-                    SectionTitle("Is a switch greyed out?")
-                    Note("Android holds back these permissions for apps installed from a file. Try the switch once, then open App info, tap the three dots at the top right and choose \"Allow restricted settings\".")
-                    QuietButton("Open App info", Modifier.offset(x = (-12).dp), onClick = on.appInfo)
+                    SectionTitle(stringResource(R.string.greyed_out))
+                    Note(stringResource(R.string.greyed_note))
+                    QuietButton(stringResource(R.string.app_info), Modifier.offset(x = (-12).dp), onClick = on.appInfo)
                 }
             }
         }
-        PrimaryButton(if (firstRun) "Start using Latch" else "Done", Modifier.fillMaxWidth().padding(horizontal = Side, vertical = 12.dp), enabled = p.canGuard || !firstRun, onClick = on.done)
+        PrimaryButton(stringResource(if (firstRun) R.string.start_latch else R.string.done), Modifier.fillMaxWidth().padding(horizontal = Side, vertical = 12.dp), enabled = p.canGuard || !firstRun, onClick = on.done)
     }
 }
 
@@ -57,7 +59,7 @@ private fun Step(title: String, note: String, done: Boolean, onClick: () -> Unit
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Note(note)
             }
-            Text(if (done) "On" else "Turn on", color = if (done) Ink.Brass else Ink.Lichen, style = MaterialTheme.typography.labelLarge)
+            Text(stringResource(if (done) R.string.on else R.string.turn_on), color = if (done) Ink.Brass else Ink.Lichen, style = MaterialTheme.typography.labelLarge)
         }
     }
 }

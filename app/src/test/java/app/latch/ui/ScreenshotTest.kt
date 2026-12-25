@@ -28,7 +28,9 @@ import java.time.ZoneId
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi", application = Application::class)
-class ScreenshotTest {
+open class ScreenshotTest {
+    protected open val folder = "screens"
+
     @get:Rule val rule = createComposeRule()
 
     private val day = LocalDate.of(2026, 12, 23)
@@ -56,7 +58,7 @@ class ScreenshotTest {
             CompositionLocalProvider(LocalClock provides { now }) { LatchTheme(names) { Box(Modifier.fillMaxSize().background(Ink.Pine)) { content() } } }
         }
         rule.mainClock.advanceTimeBy(1500)
-        rule.onRoot().captureRoboImage("build/screens/$name.png")
+        rule.onRoot().captureRoboImage("build/$folder/$name.png")
     }
 
     @Composable private fun Tabbed(tab: Tab, content: @Composable () -> Unit) = Column { Box(Modifier.weight(1f)) { content() }; TabBar(tab) {} }
@@ -81,4 +83,10 @@ class ScreenshotTest {
     @Test fun focusSetup() = shot("16-focus-setup") { FocusSetup(config.focus, apps, {}, {}, {}) }
     @Test fun focusRunning() = shot("17-focus-running") { FocusRunning(Session(listOf("Instagram", "TikTok"), false, 25, 1, now - min(9)), {}, {}, {}, {}) }
     @Test fun setup() = shot("18-setup") { SetupScreen(Permissions(true, false, false, false), true, SetupActions()) }
+}
+
+/** The same screens on a phone set to Spanish. */
+@Config(qualifiers = "es-w411dp-h891dp-xhdpi")
+class SpanishScreenshotTest : ScreenshotTest() {
+    override val folder = "screens-es"
 }

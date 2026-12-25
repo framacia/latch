@@ -18,9 +18,11 @@ import app.latch.ui.BlockState
 import app.latch.ui.LatchTheme
 import app.latch.ui.PhoneAppNames
 import app.latch.ui.Stage
+import app.latch.ui.keeperName
 import app.latch.ui.rememberNow
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The closed door. Opened by the guard on top of a blocked app. */
 class BlockActivity : ComponentActivity() {
@@ -51,7 +53,7 @@ class BlockActivity : ComponentActivity() {
                     }
                 }
                 BackHandler { if (stage == Stage.EMERGENCY) stage = Stage.DOOR else goHome() }
-                BlockScreen(BlockState(app, verdict, stage, config.gatekeeper.name, chat, waitUntil), actions)
+                BlockScreen(BlockState(app, verdict, stage, keeperName(config.gatekeeper), chat, waitUntil), actions)
             }
         }
     }
@@ -96,9 +98,10 @@ class BlockActivity : ComponentActivity() {
             checkIn = CheckIn(
                 latch.gatekeeper,
                 CheckInContext(
-                    app = latch.catalog.label(app), reason = reason, settings = repo.config.value.gatekeeper,
-                    localTime = DateTimeFormatter.ofPattern("EEEE HH:mm").format(repo.now()),
+                    app = latch.catalog.label(app), reason = reason, settings = keeper(),
+                    localTime = DateTimeFormatter.ofPattern("EEEE HH:mm", Locale.ENGLISH).format(repo.now()),
                     passesToday = repo.countToday(app, LogKind.PASS), holdsToday = repo.countToday(app, LogKind.HOLD),
+                    opening = getString(R.string.opening_line), language = resources.configuration.locales[0].getDisplayLanguage(Locale.ENGLISH),
                 ),
             )
         }

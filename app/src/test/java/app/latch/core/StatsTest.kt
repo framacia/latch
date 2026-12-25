@@ -51,8 +51,6 @@ class StatsTest {
     }
 
     @Test fun `durations read naturally`() {
-        assertEquals("0m", formatDuration(20_000)); assertEquals("45m", formatDuration(min(45)))
-        assertEquals("2h", formatDuration(min(120))); assertEquals("2h 10m", formatDuration(min(130)))
         assertEquals("4:59", formatClock(299_000)); assertEquals("1:05:00", formatClock(min(65))); assertEquals("0:01", formatClock(1))
     }
 }

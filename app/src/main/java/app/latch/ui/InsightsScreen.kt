@@ -1,5 +1,8 @@
 package app.latch.ui
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
+import app.latch.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -38,36 +41,37 @@ fun InsightsScreen(history: History, usageToday: Map<String, Long>, today: Local
     val hasOlder = h.usage.keys.minOrNull()?.let { it < s.days.first().date.toString() } == true
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Side).padding(bottom = 24.dp)) {
-        ScreenTitle("Insights")
-        Choice(listOf(7 to "Week", 30 to "Month"), span) { span = it; back = 0; picked = null }
+        ScreenTitle(stringResource(R.string.insights))
+        Choice(listOf(7 to stringResource(R.string.week), 30 to stringResource(R.string.month)), span) { span = it; back = 0; picked = null }
 
         val day = s.days.firstOrNull { it.date == picked }
         Row(Modifier.fillMaxWidth().padding(top = 24.dp), verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                Note(day?.let { dayText(it.date) } ?: "Average per day")
-                Text(formatDuration(day?.totalMs ?: s.averageMs), style = MaterialTheme.typography.displayMedium)
+                Note(day?.let { dayText(it.date) } ?: stringResource(R.string.average))
+                Text(durationText(day?.totalMs ?: s.averageMs), style = MaterialTheme.typography.displayMedium)
             }
         }
         val change = s.changePerDayMs
         Note(when {
-            day != null -> "Tap the day again to see the average"
-            s.totalMs == 0L -> "No use recorded in these days"
-            change == null -> "Nothing earlier to compare with yet"
-            abs(change) < 60_000 -> "Same as the ${if (span == 7) "week" else "month"} before"
-            else -> "${formatDuration(abs(change))} ${if (change < 0) "less" else "more"} a day than the ${if (span == 7) "week" else "month"} before"
+            day != null -> stringResource(R.string.tap_day_again)
+            s.totalMs == 0L -> stringResource(R.string.no_use)
+            change == null -> stringResource(R.string.no_compare)
+            abs(change) < 60_000 -> stringResource(if (span == 7) R.string.same_week else R.string.same_month)
+            change < 0 -> stringResource(if (span == 7) R.string.less_week else R.string.less_month, durationText(abs(change)))
+            else -> stringResource(if (span == 7) R.string.more_week else R.string.more_month, durationText(abs(change)))
         })
 
         DayBars(s.days, picked) { picked = if (picked == it) null else it }
 
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            QuietButton("Earlier", Modifier.offset(x = (-12).dp), color = if (hasOlder) Ink.Lichen else Ink.Fern) { if (hasOlder) { back++; picked = null } }
-            Note("${dayText(s.days.first().date, "d MMM")} to ${dayText(s.days.last().date, "d MMM")}")
-            QuietButton("Later", Modifier.offset(x = 12.dp), color = if (back > 0) Ink.Lichen else Ink.Fern) { if (back > 0) { back--; picked = null } }
+            QuietButton(stringResource(R.string.earlier), Modifier.offset(x = (-12).dp), color = if (hasOlder) Ink.Lichen else Ink.Fern) { if (hasOlder) { back++; picked = null } }
+            Note(stringResource(R.string.date_range, dayText(s.days.first().date, "dMMM"), dayText(s.days.last().date, "dMMM")))
+            QuietButton(stringResource(R.string.later), Modifier.offset(x = 12.dp), color = if (back > 0) Ink.Lichen else Ink.Fern) { if (back > 0) { back--; picked = null } }
         }
 
         val apps = (day?.apps?.toList()?.sortedByDescending { it.second } ?: s.topApps).filter { it.second >= 60_000 }.take(8)
         if (apps.isNotEmpty()) {
-            SectionTitle("Most used")
+            SectionTitle(stringResource(R.string.most_used))
             val most = apps.first().second
             apps.forEach { (app, ms) ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
@@ -75,7 +79,7 @@ fun InsightsScreen(history: History, usageToday: Map<String, Long>, today: Local
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Row(Modifier.padding(bottom = 5.dp)) {
                             Text(LocalAppNames.current.label(app), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                            Text(formatDuration(ms), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
+                            Text(durationText(ms), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
                         }
                         Box(Modifier.fillMaxWidth(ms.toFloat() / most).height(6.dp).clip(RoundedCornerShape(topEnd = 3.dp, bottomEnd = 3.dp)).background(Ink.Lichen))
                     }
@@ -83,22 +87,22 @@ fun InsightsScreen(history: History, usageToday: Map<String, Long>, today: Local
             }
         }
 
-        SectionTitle("At the door")
+        SectionTitle(stringResource(R.string.at_the_door))
         val focused = s.log.filter { it.kind == LogKind.SESSION }.sumOf { it.minutes }
         listOf(
-            "Check-ins" to "${s.count(LogKind.CHECK_IN)}",
-            "Passes used" to "${s.count(LogKind.PASS)}",
-            "Holds" to "${s.count(LogKind.HOLD)}",
-            "Emergency Passes" to "${s.count(LogKind.EMERGENCY)}",
-            "Time in focus" to formatDuration(focused * 60_000L),
-            "Streak" to if (streak == 1) "1 day" else "$streak days",
+            stringResource(R.string.check_ins) to "${s.count(LogKind.CHECK_IN)}",
+            stringResource(R.string.passes_used) to "${s.count(LogKind.PASS)}",
+            stringResource(R.string.holds) to "${s.count(LogKind.HOLD)}",
+            stringResource(R.string.emergency_passes) to "${s.count(LogKind.EMERGENCY)}",
+            stringResource(R.string.time_in_focus) to durationText(focused * 60_000L),
+            stringResource(R.string.streak) to pluralStringResource(R.plurals.day_count, streak, streak),
         ).forEach { (label, value) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) {}) {
                 Text(label, Modifier.weight(1f), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
                 Text(value, style = MaterialTheme.typography.titleMedium)
             }
         }
-        Note("Your streak counts days in a row without a Pass. All of this stays on your phone.", Modifier.padding(top = 16.dp))
+        Note(stringResource(R.string.streak_note), Modifier.padding(top = 16.dp))
     }
 }
 
@@ -125,7 +129,7 @@ private fun DayBars(days: List<DayTotal>, picked: LocalDate?, onPick: (LocalDate
                     val on = picked == null || picked == d.date
                     Box(
                         Modifier.weight(1f).fillMaxHeight().selectable(picked == d.date, role = Role.Button) { onPick(d.date) }
-                            .semantics { contentDescription = "${dayText(d.date)}, ${formatDuration(d.totalMs)}" }
+                            .semantics { contentDescription = "${dayText(d.date)}, ${durationText(d.totalMs)}" }
                             .padding(horizontal = if (week) 7.dp else 1.dp),
                         Alignment.BottomCenter,
                     ) {

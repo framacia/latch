@@ -50,15 +50,6 @@ fun allowanceUsed(config: AppConfig, usageMs: Map<String, Long>, weekday: Int): 
     return if (allowed == 0L) null else used.toFloat() / allowed
 }
 
-fun formatDuration(ms: Long): String {
-    val m = ms / 60_000
-    return when {
-        m < 60 -> "${m}m"
-        m % 60 == 0L -> "${m / 60}h"
-        else -> "${m / 60}h ${m % 60}m"
-    }
-}
-
 /** Countdown text. Rounds up, so it reads 0:01 until the moment it ends. */
 fun formatClock(ms: Long): String {
     val s = (ms + 999) / 1000

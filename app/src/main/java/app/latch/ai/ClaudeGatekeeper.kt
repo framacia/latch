@@ -1,5 +1,7 @@
 package app.latch.ai
 
+import androidx.annotation.StringRes
+import app.latch.R
 import app.latch.core.*
 import com.anthropic.client.AnthropicClient
 import com.anthropic.client.okhttp.AnthropicOkHttpClient
@@ -19,12 +21,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.Duration
 
-data class ModelChoice(val id: String, val label: String, val note: String)
+data class ModelChoice(val id: String, val label: String, @StringRes val note: Int)
 
 val MODELS = listOf(
-    ModelChoice("claude-opus-5-6", "Opus 5.6", "Best judgement"),
-    ModelChoice("claude-sonnet-5-6", "Sonnet 5.6", "About half the price"),
-    ModelChoice("claude-haiku-5-5", "Haiku 5.5", "Fastest and cheapest"),
+    ModelChoice("claude-opus-5-6", "Opus 5.6", R.string.model_opus),
+    ModelChoice("claude-sonnet-5-6", "Sonnet 5.6", R.string.model_sonnet),
+    ModelChoice("claude-haiku-5-5", "Haiku 5.5", R.string.model_haiku),
 )
 
 class ClaudeGatekeeper(

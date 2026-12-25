@@ -1,5 +1,7 @@
 package app.latch.ui
 
+import androidx.compose.ui.res.stringResource
+import app.latch.R
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -35,7 +37,7 @@ data class BlockState(
     val pkg: String,
     val verdict: Verdict,
     val stage: Stage = Stage.DOOR,
-    val keeper: String = "Gatekeeper",
+    val keeper: String = "",
     val chat: CheckIn.State = CheckIn.State(),
     /** Set while the Gatekeeper can't be reached: when the short wait is over. */
     val waitUntil: Long? = null,
@@ -75,40 +77,40 @@ private fun Door(s: BlockState, reason: Reason?, hold: Long?, now: Long, on: Blo
     val app = LocalAppNames.current.label(s.pkg)
     Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center) {
-            Bolt(1f, "Bolted shut", Modifier.padding(start = 0.dp, end = 0.dp), height = 132.dp, startOpen = true)
+            Bolt(1f, stringResource(R.string.bolt_shut), Modifier.padding(start = 0.dp, end = 0.dp), height = 132.dp, startOpen = true)
             Spacer(Modifier.height(36.dp))
             Row(Modifier.padding(horizontal = Side), verticalAlignment = Alignment.CenterVertically) {
                 AppIcon(s.pkg, 40.dp)
                 Spacer(Modifier.width(14.dp))
-                Text("$app is closed", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+                Text(stringResource(R.string.app_closed, app), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
             }
             reason?.let { Text(reasonText(it), Modifier.padding(horizontal = Side).padding(top = 10.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge) }
             if (hold != null) {
                 val last = s.chat.turns.lastOrNull { !it.fromUser }?.text?.takeIf { s.chat.outcome == Outcome.Held }
                 Ticket(
-                    kind = "HOLD", kindColor = Ink.BrickDeep, title = formatClock(hold - now), corner = app,
-                    detail = last ?: "${s.keeper} said not now. You can check in again when this runs out.",
+                    kind = stringResource(R.string.kind_hold), kindColor = Ink.BrickDeep, title = formatClock(hold - now), corner = app,
+                    detail = last ?: stringResource(R.string.hold_detail, s.keeper),
                     modifier = Modifier.padding(horizontal = Side).padding(top = 24.dp),
                 )
             }
         }
         Column(Modifier.padding(horizontal = Side), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (hold == null) {
-                PrimaryButton("Check in", Modifier.fillMaxWidth(), onClick = on.checkIn)
-                SecondaryButton("Not now", Modifier.fillMaxWidth(), onClick = on.notNow)
+                PrimaryButton(stringResource(R.string.check_in), Modifier.fillMaxWidth(), onClick = on.checkIn)
+                SecondaryButton(stringResource(R.string.not_now), Modifier.fillMaxWidth(), onClick = on.notNow)
             } else {
-                PrimaryButton("Back to home screen", Modifier.fillMaxWidth(), onClick = on.notNow)
+                PrimaryButton(stringResource(R.string.go_home), Modifier.fillMaxWidth(), onClick = on.notNow)
             }
-            QuietButton("Real emergency?", Modifier.align(Alignment.CenterHorizontally), color = Ink.Brick, onClick = on.emergency)
+            QuietButton(stringResource(R.string.real_emergency), Modifier.align(Alignment.CenterHorizontally), color = Ink.Brick, onClick = on.emergency)
         }
     }
 }
 
 @Composable
 private fun reasonText(r: Reason): String = when (r) {
-    is Reason.LimitReached -> "You've used today's ${minutesText(r.minutes)}${if (r.shared) " for this group" else ""}. It opens again at midnight."
-    is Reason.Hours -> "${r.name.ifBlank { "Blocked hours" }} is on until ${timeText(r.endsAt)}."
-    is Reason.Focus -> r.phaseEndsAt?.let { "You're focusing until ${timeText(it)}." } ?: "You're in a focus session, on pause."
+    is Reason.LimitReached -> stringResource(if (r.shared) R.string.reason_limit_shared else R.string.reason_limit, minutesText(r.minutes))
+    is Reason.Hours -> stringResource(R.string.reason_hours, r.name.ifBlank { stringResource(R.string.blocked_hours) }, atTime(r.endsAt))
+    is Reason.Focus -> r.phaseEndsAt?.let { stringResource(R.string.reason_focus, atTime(it)) } ?: stringResource(R.string.reason_focus_paused)
 }
 
 @Composable
@@ -118,16 +120,16 @@ private fun ChatPane(s: BlockState, now: Long, on: BlockActions) {
         Row(Modifier.fillMaxWidth().padding(horizontal = Side, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(s.keeper, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
-                Note("About opening $app")
+                Note(stringResource(R.string.about_opening, app))
             }
-            CloseButton(on.notNow, "Not now, go to home screen")
+            CloseButton(on.notNow, stringResource(R.string.not_now_home))
         }
         ChatLog(s.chat.turns, s.chat.thinking, s.keeper, Modifier.weight(1f)) {
             when (val o = s.chat.outcome) {
                 is Outcome.Offered -> key(o, s.chat.turns.size) {
                     Ticket(
-                        kind = "PASS", corner = app, title = minutesText(o.minutes), detail = "Starts when you pull it",
-                        modifier = Modifier.padding(top = 10.dp), pullDescription = "Use this Pass, opens $app for ${minutesText(o.minutes)}",
+                        kind = stringResource(R.string.kind_pass), corner = app, title = minutesText(o.minutes), detail = stringResource(R.string.starts_on_pull),
+                        modifier = Modifier.padding(top = 10.dp), pullDescription = stringResource(R.string.use_pass, app, minutesText(o.minutes)),
                     ) { on.takePass(o.minutes) }
                 }
                 is Outcome.Unreachable -> Unreachable(o.trouble, s, now, on)
@@ -135,7 +137,7 @@ private fun ChatPane(s: BlockState, now: Long, on: BlockActions) {
             }
         }
         val offered = s.chat.outcome is Outcome.Offered
-        MessageBox(if (offered) "Or ask for something else" else "Your reason", enabled = !s.chat.thinking && s.chat.outcome !is Outcome.Unreachable, onSend = on.send)
+        MessageBox(stringResource(if (offered) R.string.ask_else else R.string.your_reason), enabled = !s.chat.thinking && s.chat.outcome !is Outcome.Unreachable, onSend = on.send)
     }
 }
 
@@ -146,40 +148,41 @@ private fun Unreachable(t: Trouble, s: BlockState, now: Long, on: BlockActions) 
         Panel {
             Text(troubleText(t, s.keeper), style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.padding(top = 6.dp)) {
-                if (t == Trouble.NO_KEY || t == Trouble.BAD_KEY) QuietButton("Open key settings", onClick = on.openSettings)
-                if (t != Trouble.NO_KEY) QuietButton("Try again", onClick = on.retry)
+                if (t == Trouble.NO_KEY || t == Trouble.BAD_KEY) QuietButton(stringResource(R.string.key_settings), onClick = on.openSettings)
+                if (t != Trouble.NO_KEY) QuietButton(stringResource(R.string.try_again), onClick = on.retry)
             }
         }
         val left = (s.waitUntil ?: now) - now
         if (left > 0) {
-            Ticket(kind = "WAIT", corner = app, title = formatClock(left), detail = "Then you can have ${minutesText(OFFLINE_PASS_MINUTES)}")
+            Ticket(kind = stringResource(R.string.kind_wait), corner = app, title = formatClock(left), detail = stringResource(R.string.then_you_get, minutesText(OFFLINE_PASS_MINUTES)))
         } else {
-            Ticket(kind = "PASS", corner = app, title = minutesText(OFFLINE_PASS_MINUTES), detail = "Starts when you pull it", pullDescription = "Use this Pass, opens $app for 5 minutes") { on.takePass(OFFLINE_PASS_MINUTES) }
+            Ticket(kind = stringResource(R.string.kind_pass), corner = app, title = minutesText(OFFLINE_PASS_MINUTES), detail = stringResource(R.string.starts_on_pull), pullDescription = stringResource(R.string.use_pass, app, minutesText(OFFLINE_PASS_MINUTES))) { on.takePass(OFFLINE_PASS_MINUTES) }
         }
     }
 }
 
+@Composable
 fun troubleText(t: Trouble, keeper: String): String = when (t) {
-    Trouble.NO_KEY -> "$keeper needs a Claude API key to talk. Until you add one, you can wait a minute for a short Pass."
-    Trouble.BAD_KEY -> "Claude didn't accept the saved API key. Check it in settings."
-    Trouble.BILLING -> "Your Claude API account is out of credit. Add some in the Claude Console."
-    Trouble.BUSY -> "Claude is busy right now, or you've hit your account's rate limit. Try again in a moment."
-    Trouble.NO_CONNECTION -> "$keeper can't be reached. Check your internet connection."
-    Trouble.OTHER -> "$keeper couldn't answer that one. Try again, or put it another way later."
+    Trouble.NO_KEY -> stringResource(R.string.trouble_no_key, keeper)
+    Trouble.BAD_KEY -> stringResource(R.string.trouble_bad_key)
+    Trouble.BILLING -> stringResource(R.string.trouble_billing)
+    Trouble.BUSY -> stringResource(R.string.trouble_busy)
+    Trouble.NO_CONNECTION -> stringResource(R.string.trouble_no_connection, keeper)
+    Trouble.OTHER -> stringResource(R.string.trouble_other, keeper)
 }
 
 @Composable
 private fun EmergencyPane(on: BlockActions) {
     var minutes by remember { mutableIntStateOf(30) }
     Column(Modifier.fillMaxSize().padding(horizontal = Side)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.End) { CloseButton(on.back, "Back") }
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), Arrangement.End) { CloseButton(on.back, stringResource(R.string.back)) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            Text("Emergency Pass", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
-            Text("Opens every app straight away, no questions. It goes in your log and ends today's streak.", Modifier.padding(top = 10.dp, bottom = 24.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(R.string.emergency_pass), Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+            Text(stringResource(R.string.emergency_note), Modifier.padding(top = 10.dp, bottom = 24.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyLarge)
             Choice(listOf(30 to "30 min", 60 to "1 h", 300 to "5 h", 1440 to "24 h"), minutes) { minutes = it }
             Spacer(Modifier.height(24.dp))
             key(minutes) {
-                Ticket(kind = "EMERGENCY PASS", kindColor = Ink.BrickDeep, title = minutesText(minutes), detail = "All apps, starting when you pull it", pullDescription = "Use Emergency Pass, opens every app for ${minutesText(minutes)}") { on.takeEmergency(minutes) }
+                Ticket(kind = stringResource(R.string.kind_emergency), kindColor = Ink.BrickDeep, title = minutesText(minutes), detail = stringResource(R.string.emergency_detail), pullDescription = stringResource(R.string.use_emergency, minutesText(minutes))) { on.takeEmergency(minutes) }
             }
         }
     }
@@ -190,12 +193,12 @@ private fun OpenAgain(pkg: String, on: BlockActions) {
     val app = LocalAppNames.current.label(pkg)
     Column(Modifier.fillMaxSize().padding(bottom = 12.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Bolt(0f, "Bolt drawn back", height = 132.dp)
-            Text("$app is open", Modifier.padding(horizontal = Side).padding(top = 36.dp), style = MaterialTheme.typography.headlineLarge)
+            Bolt(0f, stringResource(R.string.bolt_open), height = 132.dp)
+            Text(stringResource(R.string.app_open, app), Modifier.padding(horizontal = Side).padding(top = 36.dp), style = MaterialTheme.typography.headlineLarge)
         }
         Column(Modifier.padding(horizontal = Side), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            PrimaryButton("Open $app", Modifier.fillMaxWidth(), onClick = on.openApp)
-            SecondaryButton("Not now", Modifier.fillMaxWidth(), onClick = on.notNow)
+            PrimaryButton(stringResource(R.string.open_app, app), Modifier.fillMaxWidth(), onClick = on.openApp)
+            SecondaryButton(stringResource(R.string.not_now), Modifier.fillMaxWidth(), onClick = on.notNow)
         }
     }
 }
@@ -208,7 +211,7 @@ fun ChatLog(turns: List<Turn>, thinking: Boolean, keeper: String, modifier: Modi
     LaunchedEffect(turns.size, thinking) { list.animateScrollToItem(turns.size + 1) }
     LazyColumn(modifier.fillMaxWidth(), list, PaddingValues(horizontal = Side, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.Bottom)) {
         items(turns) { Bubble(it) }
-        item { if (thinking) Text("$keeper is thinking…", Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(vertical = 8.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyMedium) }
+        item { if (thinking) Text(stringResource(R.string.thinking, keeper), Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(vertical = 8.dp), color = Ink.Muted, style = MaterialTheme.typography.bodyMedium) }
         item { end() }
     }
 }
@@ -236,6 +239,6 @@ fun MessageBox(hint: String, enabled: Boolean, onSend: (String) -> Unit) {
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { send() }),
             colors = TextFieldDefaults.colors(focusedContainerColor = Ink.Moss, unfocusedContainerColor = Ink.Moss, focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, cursorColor = Ink.Lichen),
         )
-        TextButton({ send() }, Modifier.heightIn(min = 48.dp), enabled = enabled && text.isNotBlank()) { Text("Send", style = MaterialTheme.typography.labelLarge) }
+        TextButton({ send() }, Modifier.heightIn(min = 48.dp), enabled = enabled && text.isNotBlank()) { Text(stringResource(R.string.send), style = MaterialTheme.typography.labelLarge) }
     }
 }

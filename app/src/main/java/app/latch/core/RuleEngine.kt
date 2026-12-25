@@ -1,6 +1,5 @@
 package app.latch.core
 
-import java.time.DayOfWeek
 import java.time.ZonedDateTime
 
 /** Why an app is blocked. */
@@ -74,10 +73,3 @@ fun isLocked(limit: AppLimit, now: ZonedDateTime, usageMs: Map<String, Long>): B
     now.dayOfWeek.value in limit.days && limit.apps.any { limit.usedBy(it, usageMs) >= limit.minutes * 60_000L }
 
 fun isLocked(hours: BlockedHours, now: ZonedDateTime): Boolean = hours.activeUntil(now) != null
-
-fun Set<Int>.describeDays(): String = when (this) {
-    EVERY_DAY -> "Every day"
-    setOf(1, 2, 3, 4, 5) -> "Weekdays"
-    setOf(6, 7) -> "Weekends"
-    else -> sorted().joinToString(", ") { DayOfWeek.of(it).name.take(3).lowercase().replaceFirstChar(Char::uppercase) }
-}
