@@ -37,6 +37,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Every phone the on-device models can run on is arm64. This keeps the download small.
+            ndk { abiFilters += "arm64-v8a" }
             signingConfig = signingConfigs.findByName("personal") ?: signingConfigs.getByName("debug")
         }
     }

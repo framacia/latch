@@ -6,3 +6,4 @@ signing.properties
 .kotlin/
 .idea/
 *.iml
+*.apk
