@@ -72,3 +72,7 @@ fun daysText(days: Set<Int>): String = when (days) {
     setOf(6, 7) -> stringResource(R.string.weekends)
     else -> days.sorted().joinToString(", ") { DayOfWeek.of(it).getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
 }
+
+/** "8 seconds" */
+fun secondsText(seconds: Int): String =
+    MeasureFormat.getInstance(Locale.getDefault(), MeasureFormat.FormatWidth.WIDE).format(Measure(seconds, MeasureUnit.SECOND))

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the on-device Gatekeeper says, by personality and decision. The model never writes these. -->
+<resources>
+    <string-array name="lines_gentle_pass">
+        <item>That makes sense. Take what you need.</item>
+        <item>Of course. I\'ll be here after.</item>
+        <item>Go ahead. No rush.</item>
+    </string-array>
+    <string-array name="lines_gentle_hold">
+        <item>Let\'s leave it for now. You\'re not missing much.</item>
+        <item>Not this time, and that\'s okay.</item>
+        <item>It\'ll still be there later. So will I.</item>
+    </string-array>
+    <string-array name="lines_gentle_ask">
+        <item>What would you like to do in there?</item>
+        <item>Tell me a little more. What\'s it for?</item>
+        <item>I\'m listening. What do you need from it?</item>
+    </string-array>
+    <string-array name="lines_blunt_pass">
+        <item>Fine. Do that, then leave.</item>
+        <item>Good reason. Go.</item>
+        <item>OK. Just that.</item>
+    </string-array>
+    <string-array name="lines_blunt_hold">
+        <item>No. That\'s not a reason.</item>
+        <item>No. You set this limit.</item>
+        <item>Not for that.</item>
+    </string-array>
+    <string-array name="lines_blunt_ask">
+        <item>What for?</item>
+        <item>Be specific. What do you need?</item>
+        <item>That\'s not a reason yet. What is?</item>
+    </string-array>
+    <string-array name="lines_playful_pass">
+        <item>Ooh, a mission. Off you go!</item>
+        <item>Approved! Touch nothing else in there.</item>
+        <item>In you go. Walk, don\'t scroll.</item>
+    </string-array>
+    <string-array name="lines_playful_hold">
+        <item>Nice try! The bolt and I say no.</item>
+        <item>Nope! Go bother a houseplant.</item>
+        <item>The door is giggling, but it\'s staying shut.</item>
+    </string-array>
+    <string-array name="lines_playful_ask">
+        <item>Secret mission? I need details.</item>
+        <item>Knock knock. Who\'s there, and why?</item>
+        <item>Give me a clue. What\'s the plan?</item>
+    </string-array>
+    <string-array name="lines_witty_pass">
+        <item>An actual reason. I\'m almost moved.</item>
+        <item>Go on, before the feed notices you.</item>
+        <item>Purpose. How refreshing.</item>
+    </string-array>
+    <string-array name="lines_witty_hold">
+        <item>The feed will survive without you.</item>
+        <item>Nothing in there has changed. I checked.</item>
+        <item>Bold request. The bolt disagrees.</item>
+    </string-array>
+    <string-array name="lines_witty_ask">
+        <item>I admire the mystery. What\'s it for?</item>
+        <item>Compelling. And the reason is?</item>
+        <item>You left out the interesting part: why?</item>
+    </string-array>
+    <string-array name="lines_encouraging_pass">
+        <item>Clear goal. Go get it done.</item>
+        <item>You know what you came for. Nice.</item>
+        <item>Good call checking in first. Go.</item>
+    </string-array>
+    <string-array name="lines_encouraging_hold">
+        <item>You\'ve held out this long. Keep going.</item>
+        <item>You\'ve got this. Give it five.</item>
+        <item>Skip this one. You\'ll be glad you did.</item>
+    </string-array>
+    <string-array name="lines_encouraging_ask">
+        <item>You\'re one step away. What\'s the goal?</item>
+        <item>What would make this worth opening?</item>
+        <item>Tell me the plan and we\'ll see.</item>
+    </string-array>
+    <string-array name="lines_reflective_pass">
+        <item>You know why you\'re going in. Notice when you\'re done.</item>
+        <item>That sounds intentional. Go ahead.</item>
+        <item>Go, and keep the reason in mind.</item>
+    </string-array>
+    <string-array name="lines_reflective_hold">
+        <item>Sit with it for five minutes. See what\'s left.</item>
+        <item>The urge usually passes before the timer does.</item>
+        <item>Maybe it\'s rest you need, not this.</item>
+    </string-array>
+    <string-array name="lines_reflective_ask">
+        <item>What are you hoping to find in there?</item>
+        <item>What made you reach for it just now?</item>
+        <item>What do you actually need?</item>
+    </string-array>
+    <string-array name="lines_sceptical_pass">
+        <item>Hm. Plausible. Go on.</item>
+        <item>All right, I believe you. Just that.</item>
+        <item>That checks out. This once.</item>
+    </string-array>
+    <string-array name="lines_sceptical_hold">
+        <item>I\'m not convinced. Neither are you.</item>
+        <item>That\'s an excuse in a nice coat.</item>
+        <item>I\'ve heard that one. No.</item>
+    </string-array>
+    <string-array name="lines_sceptical_ask">
+        <item>That could mean anything. What exactly?</item>
+        <item>And the real reason?</item>
+        <item>Specifics, please. What\'s it for?</item>
+    </string-array>
+    <string-array name="lines_concise_pass">
+        <item>Go.</item>
+        <item>Fine.</item>
+        <item>OK. Quick.</item>
+    </string-array>
+    <string-array name="lines_concise_hold">
+        <item>No.</item>
+        <item>Later.</item>
+        <item>Not now.</item>
+    </string-array>
+    <string-array name="lines_concise_ask">
+        <item>Why?</item>
+        <item>For?</item>
+        <item>Reason?</item>
+    </string-array>
+    <string-array name="lines_any_urgent">
+        <item>Go. I hope everything\'s okay.</item>
+        <item>Of course. Take care of it.</item>
+        <item>Go now. The rest can wait.</item>
+    </string-array>
+    <string-array name="lines_any_spent">
+        <item>Fair reason, but you\'ve had today\'s Passes for this app. It can wait until tomorrow.</item>
+        <item>That\'s this app\'s share of Passes for today.</item>
+    </string-array>
+</resources>

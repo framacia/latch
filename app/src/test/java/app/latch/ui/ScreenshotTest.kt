@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.latch.Tab
 import app.latch.TabBar
+import app.latch.ai.Fetch
+import app.latch.ai.PhoneModel
 import app.latch.core.*
 import app.latch.system.InstalledApp
 import app.latch.system.Permissions
@@ -78,10 +80,19 @@ open class ScreenshotTest {
     @Test fun hoursEditor() = shot("11-hours-editor") { HoursEditor(hours[0], apps, false, {}, {}, {}) }
     @Test fun picker() = shot("12-picker") { AppPicker(apps, listOf("TikTok"), {}, {}) }
     @Test fun insights() = shot("13-insights") { Tabbed(Tab.INSIGHTS) { InsightsScreen(history, usage, day, 2) } }
-    @Test fun keeper() = shot("14-keeper") { Tabbed(Tab.KEEPER) { GatekeeperScreen(config.gatekeeper, true, GatekeeperActions()) } }
-    @Test fun key() = shot("15-key") { KeyPage(DEFAULT_MODEL, true, KeyCheck.Works, {}, {}, {}, {}) }
+    @Test fun keeper() = shot("14-keeper") { Tabbed(Tab.KEEPER) { GatekeeperScreen(config.gatekeeper.copy(brain = Brain.CLAUDE), true, null, GatekeeperActions()) } }
+    @Test fun key() = shot("15-key") { BrainPage(BrainState(config.gatekeeper.copy(brain = Brain.CLAUDE), true, KeyCheck.Works), BrainActions()) }
+    private fun phone(name: String, ram: Long, d: Fetch, trial: Trial = Trial.Idle, metered: Boolean = false) = shot(name) {
+        BrainPage(BrainState(config.gatekeeper.copy(brain = Brain.PHONE), ram = ram, downloads = PhoneModel.entries.associateWith { d }, trial = trial, metered = metered), BrainActions())
+    }
+    @Test fun phoneOffer() = phone("20-phone-offer", 5_700_000_000, Fetch.Absent(), metered = true)
+    @Test fun phoneLoading() = phone("21-phone-loading", 3_700_000_000, Fetch.Loading(212_000_000))
+    @Test fun phoneReady() = phone("22-phone-ready", 7_700_000_000, Fetch.Ready, Trial.Works(6))
+    @Test fun phoneFailed() = phone("23-phone-failed", 7_700_000_000, Fetch.Failed(Fetch.Why.SPACE))
+    @Test fun keeperPhone() = shot("24-keeper-phone") { Tabbed(Tab.KEEPER) { GatekeeperScreen(config.gatekeeper.copy(brain = Brain.PHONE), false, "Qwen3 1.7B", GatekeeperActions()) } }
     @Test fun focusSetup() = shot("16-focus-setup") { FocusSetup(config.focus, apps, {}, {}, {}) }
     @Test fun focusRunning() = shot("17-focus-running") { FocusRunning(Session(listOf("Instagram", "TikTok"), false, 25, 1, now - min(9)), {}, {}, {}, {}) }
+    @Test fun setupPoco() = shot("19-setup-poco") { SetupScreen(Permissions(true, true, true, true, xiaomi = true, popups = false), false, SetupActions()) }
     @Test fun setup() = shot("18-setup") { SetupScreen(Permissions(true, false, false, false), true, SetupActions()) }
 }
 

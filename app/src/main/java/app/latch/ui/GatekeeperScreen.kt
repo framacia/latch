@@ -5,31 +5,18 @@ import app.latch.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.latch.ai.MODELS
 import app.latch.core.*
 import kotlin.math.roundToInt
-
-sealed interface KeyCheck {
-    data object Idle : KeyCheck
-    data object Checking : KeyCheck
-    data object Works : KeyCheck
-    data class Failed(val trouble: Trouble) : KeyCheck
-}
 
 @Composable
 fun keeperName(s: GatekeeperSettings): String = s.name.ifBlank { stringResource(R.string.keeper) }
@@ -67,16 +54,18 @@ class GatekeeperActions(
     val openPermissions: () -> Unit = {},
 )
 
+/** [ready] is true once the chosen way of thinking works: a saved key, or a downloaded model. */
 @Composable
-fun GatekeeperScreen(s: GatekeeperSettings, hasKey: Boolean, on: GatekeeperActions) {
+fun GatekeeperScreen(s: GatekeeperSettings, ready: Boolean, phoneModel: String?, on: GatekeeperActions) {
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = Side).padding(bottom = 24.dp)) {
         ScreenTitle(keeperName(s))
         Note(stringResource(R.string.keeper_note))
         Spacer(Modifier.height(16.dp))
-        if (hasKey) PrimaryButton(stringResource(R.string.talk_now), Modifier.fillMaxWidth(), onClick = on.chat)
-        else Panel(onClick = on.openKey) {
-            Text(stringResource(R.string.add_key), color = Ink.Lichen, style = MaterialTheme.typography.titleMedium)
-            Note(stringResource(R.string.add_key_note))
+        val unfinished = s.brain == Brain.PHONE && !ready
+        if (s.brain == Brain.CLAUDE && ready) PrimaryButton(stringResource(R.string.talk_now), Modifier.fillMaxWidth(), onClick = on.chat)
+        else if (!ready) Panel(onClick = on.openKey) {
+            Text(stringResource(if (unfinished) R.string.finish_download else R.string.add_key), color = Ink.Lichen, style = MaterialTheme.typography.titleMedium)
+            Note(stringResource(if (unfinished) R.string.finish_download_note else R.string.add_key_note))
         }
 
         Spacer(Modifier.height(20.dp))
@@ -91,65 +80,31 @@ fun GatekeeperScreen(s: GatekeeperSettings, hasKey: Boolean, on: GatekeeperActio
 
         SectionTitle(stringResource(R.string.personality))
         Personality.entries.forEach { p ->
-            val on1 = p == s.personality
-            Row(Modifier.fillMaxWidth().selectable(on1, role = Role.RadioButton) { on.change { it.copy(personality = p) } }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(stringResource(p.label()), style = MaterialTheme.typography.titleMedium)
-                    Note(stringResource(p.sample()))
-                }
-                RadioButton(on1, null, colors = RadioButtonDefaults.colors(Ink.Lichen, Ink.Muted))
-            }
+            Option(p == s.personality, stringResource(p.label()), stringResource(p.sample())) { on.change { it.copy(personality = p) } }
         }
 
-        SectionTitle(stringResource(R.string.your_goals))
-        SavedField(s.goals, { v -> on.change { it.copy(goals = v) } }, stringResource(R.string.goals_label), stringResource(R.string.goals_hint), 3)
-        SectionTitle(stringResource(R.string.how_to_talk))
-        SavedField(s.instructions, { v -> on.change { it.copy(instructions = v) } }, stringResource(R.string.how_label), stringResource(R.string.how_hint), 3)
+        // Only Claude can take these into account.
+        if (s.brain == Brain.CLAUDE) {
+            SectionTitle(stringResource(R.string.your_goals))
+            SavedField(s.goals, { v -> on.change { it.copy(goals = v) } }, stringResource(R.string.goals_label), stringResource(R.string.goals_hint), 3)
+            SectionTitle(stringResource(R.string.how_to_talk))
+            SavedField(s.instructions, { v -> on.change { it.copy(instructions = v) } }, stringResource(R.string.how_label), stringResource(R.string.how_hint), 3)
+        }
 
         SectionTitle(stringResource(R.string.setup))
         Panel(onClick = on.openKey) {
             Text(stringResource(R.string.key_and_model), style = MaterialTheme.typography.titleMedium)
-            Note(if (hasKey) stringResource(R.string.key_saved, MODELS.firstOrNull { it.id == s.model }?.label ?: s.model) else stringResource(R.string.no_key))
+            Note(when (s.brain) {
+                Brain.NONE -> stringResource(R.string.brain_none)
+                Brain.PHONE -> stringResource(R.string.phone_ready_note, phoneModel.orEmpty()).trim()
+                Brain.CLAUDE -> if (ready) stringResource(R.string.key_saved, MODELS.firstOrNull { it.id == s.model }?.label ?: s.model) else stringResource(R.string.no_key)
+            })
         }
         Spacer(Modifier.height(10.dp))
         Panel(onClick = on.openPermissions) {
             Text(stringResource(R.string.permissions), style = MaterialTheme.typography.titleMedium)
             Note(stringResource(R.string.permissions_note))
         }
-    }
-}
-
-@Composable
-fun KeyPage(model: String, hasKey: Boolean, check: KeyCheck, onSave: (String) -> Unit, onRemove: () -> Unit, onModel: (String) -> Unit, onClose: () -> Unit) {
-    var key by remember { mutableStateOf("") }
-    val uri = LocalUriHandler.current
-    Page("Claude", onClose) {
-        SectionTitle(stringResource(R.string.api_key), Modifier.padding(top = 0.dp))
-        Note(stringResource(R.string.api_key_note))
-        QuietButton(stringResource(R.string.get_key), Modifier.offset(x = (-12).dp)) { uri.openUri("https://platform.claude.com/settings/keys") }
-        Field(key, { key = it.trim() }, stringResource(if (hasKey) R.string.replace_key else R.string.paste_key), placeholder = "sk-ant-…", visual = PasswordVisualTransformation(),
-            keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
-        Spacer(Modifier.height(12.dp))
-        PrimaryButton(stringResource(if (check == KeyCheck.Checking) R.string.checking else R.string.save_key), Modifier.fillMaxWidth(), enabled = key.isNotBlank() && check != KeyCheck.Checking) { onSave(key) }
-        when (check) {
-            KeyCheck.Works -> Note(stringResource(R.string.key_works), Modifier.padding(top = 10.dp), color = Ink.Lichen)
-            is KeyCheck.Failed -> Note(troubleText(check.trouble, "Claude"), Modifier.padding(top = 10.dp), color = Ink.Brick)
-            else -> if (hasKey) QuietButton(stringResource(R.string.remove_key), Modifier.offset(x = (-12).dp), color = Ink.Brick, onClick = onRemove)
-        }
-
-        SectionTitle(stringResource(R.string.model))
-        MODELS.forEach { m ->
-            Row(Modifier.fillMaxWidth().selectable(m.id == model, role = Role.RadioButton) { onModel(m.id) }.padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(m.label, style = MaterialTheme.typography.titleMedium)
-                    Note(stringResource(m.note))
-                }
-                RadioButton(m.id == model, null, colors = RadioButtonDefaults.colors(Ink.Lichen, Ink.Muted))
-            }
-        }
-
-        SectionTitle(stringResource(R.string.claude_sees))
-        Note(stringResource(R.string.claude_sees_note))
     }
 }
 

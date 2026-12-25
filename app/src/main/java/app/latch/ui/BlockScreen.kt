@@ -148,8 +148,9 @@ private fun Unreachable(t: Trouble, s: BlockState, now: Long, on: BlockActions) 
         Panel {
             Text(troubleText(t, s.keeper), style = MaterialTheme.typography.bodyLarge)
             Row(Modifier.padding(top = 6.dp)) {
-                if (t == Trouble.NO_KEY || t == Trouble.BAD_KEY) QuietButton(stringResource(R.string.key_settings), onClick = on.openSettings)
-                if (t != Trouble.NO_KEY) QuietButton(stringResource(R.string.try_again), onClick = on.retry)
+                val unset = t == Trouble.NO_BRAIN || t == Trouble.NO_MODEL || t == Trouble.NO_KEY
+                if (unset || t == Trouble.BAD_KEY) QuietButton(stringResource(R.string.key_settings), onClick = on.openSettings)
+                if (!unset) QuietButton(stringResource(R.string.try_again), onClick = on.retry)
             }
         }
         val left = (s.waitUntil ?: now) - now
@@ -163,6 +164,8 @@ private fun Unreachable(t: Trouble, s: BlockState, now: Long, on: BlockActions) 
 
 @Composable
 fun troubleText(t: Trouble, keeper: String): String = when (t) {
+    Trouble.NO_BRAIN -> stringResource(R.string.trouble_no_brain, keeper)
+    Trouble.NO_MODEL -> stringResource(R.string.trouble_no_model, keeper)
     Trouble.NO_KEY -> stringResource(R.string.trouble_no_key, keeper)
     Trouble.BAD_KEY -> stringResource(R.string.trouble_bad_key)
     Trouble.BILLING -> stringResource(R.string.trouble_billing)

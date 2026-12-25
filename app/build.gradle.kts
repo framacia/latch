@@ -56,9 +56,12 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
-                it.maxParallelForks = 2
+                it.maxParallelForks = 1
                 it.maxHeapSize = "2g"
                 it.systemProperty("roborazzi.test.record", "true")
+                // PhoneModelTest can run the real on-device model; see the README.
+                System.getenv("LATCH_NATIVE")?.let { dir -> it.systemProperty("java.library.path", dir) }
+                System.getenv("LATCH_JAVA")?.let { java -> it.executable = java }
             }
         }
     }
@@ -78,6 +81,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.anthropic:anthropic-java:3.27.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.21.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")

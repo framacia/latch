@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.latch.ai.LineKind
+import app.latch.core.Personality
+import app.latch.linesFor
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +37,13 @@ class TranslationTest {
         val en = texts("values"); val es = texts("values-es")
         assertEquals(en.keys, es.keys)
         en.forEach { (k, v) -> assertEquals(k, placeholders(v), placeholders(es.getValue(k))) }
+    }
+
+    @Test fun `every ready-made line has a Spanish version`() {
+        fun counts(folder: String) = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/$folder/lines.xml")).getElementsByTagName("string-array")
+            .let { l -> (0 until l.length).associate { l.item(it).attributes.getNamedItem("name").nodeValue to l.item(it).textContent.trim().lines().size } }
+        assertEquals(counts("values"), counts("values-es"))
+        Personality.entries.forEach { p -> LineKind.entries.forEach { assertTrue(app.resources.getStringArray(linesFor(p, it)).isNotEmpty()) } }
     }
 
     private fun <T> read(block: @Composable () -> T): T {

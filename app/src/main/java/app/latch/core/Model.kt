@@ -38,6 +38,15 @@ enum class Personality(val voice: String) {
     CONCISE("As few words as possible."),
 }
 
+/** Who does the thinking at a closed door. */
+enum class Brain {
+    /** Nobody: you wait a minute and get a short Pass. */
+    NONE,
+    /** A small model that runs on the phone. */
+    PHONE,
+    CLAUDE,
+}
+
 @Serializable
 data class GatekeeperSettings(
     /** Blank means the default name in the phone's language. */
@@ -47,6 +56,9 @@ data class GatekeeperSettings(
     val goals: String = "",
     val instructions: String = "",
     val model: String = DEFAULT_MODEL,
+    val brain: Brain = Brain.NONE,
+    /** Which on-device model to use. Blank means the one that suits this phone. */
+    val phoneModel: String = "",
 )
 
 const val DEFAULT_MODEL = "claude-opus-5-6"

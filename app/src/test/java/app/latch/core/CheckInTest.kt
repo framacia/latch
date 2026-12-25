@@ -11,7 +11,6 @@ class CheckInTest {
             seen += turns
             return when (val r = replies[seen.size - 1]) { is Throwable -> throw r; else -> r as GateReply }
         }
-        override suspend fun chat(settings: GatekeeperSettings, turns: List<Turn>) = error("unused")
     }
 
     private val ctx = CheckInContext("TikTok", Reason.LimitReached("a", 30, false), GatekeeperSettings(strictness = 3), "Wed 17:41", 1, 0)

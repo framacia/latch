@@ -56,7 +56,8 @@ class ClaudeGatekeeper(
         return GateReply(wire.reply.trim(), decision, text)
     }
 
-    override suspend fun chat(settings: GatekeeperSettings, turns: List<Turn>): String =
+    /** Thinking out loud, with no app at stake. */
+    suspend fun chat(settings: GatekeeperSettings, turns: List<Turn>): String =
         ask(settings, chatPrompt(settings), turns, null).trim()
 
     private suspend fun ask(settings: GatekeeperSettings, system: String, turns: List<Turn>, format: BetaJsonOutputFormat?): String {

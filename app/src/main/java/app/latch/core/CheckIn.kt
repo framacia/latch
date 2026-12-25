@@ -29,14 +29,13 @@ data class CheckInContext(
     val language: String = "English",
 )
 
-enum class Trouble { NO_KEY, BAD_KEY, BILLING, BUSY, NO_CONNECTION, OTHER }
+enum class Trouble { NO_BRAIN, NO_MODEL, NO_KEY, BAD_KEY, BILLING, BUSY, NO_CONNECTION, OTHER }
 
 class GatekeeperException(val trouble: Trouble, cause: Throwable? = null) : Exception(trouble.name, cause)
 
-interface Gatekeeper {
+fun interface Gatekeeper {
     /** Throws [GatekeeperException] when no answer can be had. */
     suspend fun decide(context: CheckInContext, turns: List<Turn>): GateReply
-    suspend fun chat(settings: GatekeeperSettings, turns: List<Turn>): String
 }
 
 sealed interface Outcome {

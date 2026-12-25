@@ -5,8 +5,10 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -28,11 +30,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import app.latch.ai.Fetch
+import app.latch.ai.workspace
 import app.latch.core.*
 import app.latch.system.FocusAlarm
 import app.latch.system.GuardService
 import app.latch.system.InstalledApp
 import app.latch.system.Permissions
+import app.latch.system.Xiaomi
 import app.latch.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private var installed by mutableStateOf<List<InstalledApp>?>(null)
     private var hasKey by mutableStateOf(false)
     private var keyCheck by mutableStateOf<KeyCheck>(KeyCheck.Idle)
+    private var trial by mutableStateOf<Trial>(Trial.Idle)
 
     private var chat by mutableStateOf(emptyList<Turn>())
     private var chatThinking by mutableStateOf(false)
@@ -134,9 +140,26 @@ class MainActivity : ComponentActivity() {
                     onEnd = { repo.endSession(); FocusAlarm.sync(this); route = null }, onMinimise = { route = null },
                 ) else FocusSetup(config.focus, installed, repo::updateFocus, onStart = { repo.startSession(); FocusAlarm.sync(this) }, onClose = { route = null })
             }
-            Route.Key -> KeyPage(config.gatekeeper.model, hasKey, keyCheck, ::saveKey,
-                onRemove = { latch.vault.clear(); hasKey = false; keyCheck = KeyCheck.Idle },
-                onModel = { m -> repo.updateGatekeeper { it.copy(model = m) } }, onClose = { keyCheck = KeyCheck.Idle; route = null })
+            Route.Key -> {
+                val downloads by latch.models.state.collectAsStateWithLifecycle()
+                val chosen = remember(config.gatekeeper.phoneModel) { latch.phoneModel() }
+                // Straight after a download, find out whether this phone can run the model and how fast.
+                val fetch = downloads[chosen]
+                var before by remember(chosen) { mutableStateOf(fetch) }
+                LaunchedEffect(fetch) { if (fetch == Fetch.Ready && before != Fetch.Ready) tryModel(); before = fetch }
+                BrainPage(
+                    BrainState(config.gatekeeper, hasKey, keyCheck, latch.ram, downloads, trial, metered()),
+                    BrainActions(
+                        brain = { b -> repo.updateGatekeeper { it.copy(brain = b) } }, saveKey = ::saveKey,
+                        removeKey = { latch.vault.clear(); hasKey = false; keyCheck = KeyCheck.Idle },
+                        claudeModel = { m -> repo.updateGatekeeper { it.copy(model = m) } },
+                        phoneModel = { m -> trial = Trial.Idle; latch.brain.close(); repo.updateGatekeeper { it.copy(phoneModel = m.id) } },
+                        download = latch.models::start, pause = latch.models::stop,
+                        delete = { m -> trial = Trial.Idle; latch.brain.close(); latch.models.delete(m); workspace(this).deleteRecursively() },
+                        tryIt = ::tryModel, close = { keyCheck = KeyCheck.Idle; route = null },
+                    ),
+                )
+            }
             Route.Chat -> ChatPage(keeperName(config.gatekeeper), chat, chatThinking, chatTrouble, ::say, ::answer) { route = null }
             Route.Setup -> SetupScreen(permissions, false, setupActions { route = null })
             null -> Column(Modifier.fillMaxSize().background(Ink.Pine).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
@@ -151,7 +174,7 @@ class MainActivity : ComponentActivity() {
                         )
                         Tab.LIMITS -> LimitsScreen(config, usage, LimitsActions({ route = Route.Limit(null) }, { route = Route.Hours(null) }, { route = Route.Limit(it) }, { route = Route.Hours(it) }))
                         Tab.INSIGHTS -> InsightsScreen(history, usage, today, streak)
-                        Tab.KEEPER -> GatekeeperScreen(config.gatekeeper, hasKey, GatekeeperActions(repo::updateGatekeeper, { route = Route.Chat }, { route = Route.Key }, { route = Route.Setup }))
+                        Tab.KEEPER -> GatekeeperScreen(config.gatekeeper, brainReady(config.gatekeeper), latch.phoneModel()?.label, GatekeeperActions(repo::updateGatekeeper, { route = Route.Chat }, { route = Route.Key }, { route = Route.Setup }))
                         Tab.FOCUS -> Unit
                     }
                 }
@@ -165,6 +188,8 @@ class MainActivity : ComponentActivity() {
         overlay = { launch(Permissions.overlayIntent(this)) },
         notifications = { if (Build.VERSION.SDK_INT >= 33) askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) },
         battery = { launch(Permissions.batteryIntent(this)) },
+        popups = { launch(Xiaomi.popupsIntent(this)) },
+        autostart = { launch(Xiaomi.autostartIntent()) },
         appInfo = { launch(Permissions.appInfoIntent(this)) },
         done = done,
     )
@@ -176,6 +201,33 @@ class MainActivity : ComponentActivity() {
                 return startActivity(i)
             } catch (e: ActivityNotFoundException) {
                 continue
+            } catch (e: SecurityException) {
+                continue // The page exists but this phone keeps it to itself.
+            }
+        }
+    }
+
+    private fun brainReady(s: GatekeeperSettings) = when (s.brain) {
+        Brain.NONE -> false
+        Brain.PHONE -> latch.phoneModel()?.let(latch.models::file) != null
+        Brain.CLAUDE -> hasKey
+    }
+
+    private fun metered() = getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
+
+    private fun tryModel() {
+        if (trial == Trial.Running) return
+        trial = Trial.Running
+        lifecycleScope.launch {
+            trial = try {
+                latch.brain.sort("hola") // Opens the model and settles it.
+                val start = SystemClock.elapsedRealtime()
+                latch.brain.sort(getString(R.string.trial_reason))
+                Trial.Works(((SystemClock.elapsedRealtime() - start + 999) / 1000).toInt())
+            } catch (e: GatekeeperException) {
+                Trial.Failed
+            } finally {
+                latch.brain.close()
             }
         }
     }
@@ -186,7 +238,7 @@ class MainActivity : ComponentActivity() {
         keyCheck = KeyCheck.Checking
         lifecycleScope.launch {
             keyCheck = try {
-                latch.gatekeeper.chat(keeper(), listOf(Turn(true, "Hello! Just testing that you can hear me.")))
+                latch.claude.chat(keeper(), listOf(Turn(true, "Hello! Just testing that you can hear me.")))
                 KeyCheck.Works
             } catch (e: GatekeeperException) {
                 KeyCheck.Failed(e.trouble)
@@ -205,7 +257,7 @@ class MainActivity : ComponentActivity() {
         chatThinking = true
         lifecycleScope.launch {
             try {
-                chat = chat + Turn(false, latch.gatekeeper.chat(keeper(), chat))
+                chat = chat + Turn(false, latch.claude.chat(keeper(), chat))
             } catch (e: GatekeeperException) {
                 chatTrouble = e.trouble
             } finally {

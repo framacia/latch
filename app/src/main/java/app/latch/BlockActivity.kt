@@ -89,7 +89,13 @@ class BlockActivity : ComponentActivity() {
         app = next
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) latch.brain.close()
+    }
+
     private fun startCheckIn() {
+        if (keeper().brain == Brain.PHONE) latch.brain.open()
         if (checkIn == null || checkIn?.state?.value?.outcome == Outcome.Held) {
             val repo = latch.repo
             val reason = (repo.verdictFor(app) as? Verdict.Blocked)?.reason ?: return
