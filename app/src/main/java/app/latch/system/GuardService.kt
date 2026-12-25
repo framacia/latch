@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
@@ -44,6 +45,8 @@ class GuardService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val screenOn = MutableStateFlow(true)
     private var watching = false
+    /** What the notification says right now. */
+    @Volatile private var notice: String? = null
 
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -55,18 +58,34 @@ class GuardService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        showNotice()
         screenOn.value = getSystemService(PowerManager::class.java).isInteractive
         ContextCompat.registerReceiver(this, screen, IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val type = if (android.os.Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, Notices.GUARD_ID, Notices.guard(this, getString(R.string.n_starting)), type)
+        showNotice()
         if (!watching) {
             watching = true
             scope.launch { watch(latch.repo, latch.catalog) }
         }
         return START_STICKY
+    }
+
+    private fun showNotice() {
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        try {
+            ServiceCompat.startForeground(this, Notices.GUARD_ID, Notices.guard(this, notice ?: getString(R.string.n_starting)), type)
+        } catch (e: IllegalStateException) {
+            // Newer Android refuses this if the app left the screen in the meantime. Opening it tries again.
+            Log.w("Latch", "Guard can't stay in the foreground", e)
+        }
+    }
+
+    private fun say(text: String) {
+        if (text == notice) return
+        notice = text
+        Notices.update(this, text)
     }
 
     override fun onDestroy() {
@@ -78,7 +97,7 @@ class GuardService : Service() {
     private suspend fun watch(repo: Repository, catalog: AppCatalog) {
         while (scope.isActive) {
             if (!Permissions.of(this).canGuard) {
-                Notices.update(this, getString(R.string.n_paused))
+                say(getString(R.string.n_paused))
                 delay(3_000)
                 continue
             }
@@ -93,7 +112,6 @@ class GuardService : Service() {
         private val firstDay = repo.today().minusDays(6)
         private val window = EventWindow(firstDay.atStartOfDay(zone).toInstant().toEpochMilli())
         private var savedAt = 0L
-        private var lastText = ""
         private var lastBlocked: String? = null
         private var lastBlockedAt = 0L
         private var attempts = 0
@@ -123,7 +141,7 @@ class GuardService : Service() {
             }
             FocusAlarm.announceIfDone(this@GuardService)
             enforce(usage)
-            describe(now).let { if (it != lastText) { lastText = it; Notices.update(this@GuardService, it) } }
+            say(describe(now))
         }
 
         private fun enforce(usage: Map<String, Long>) {
@@ -168,10 +186,15 @@ class GuardService : Service() {
     }
 
     companion object {
-        fun start(context: Context) {
+        /**
+         * [visible]: the app is on screen, so a plain start is allowed. It has no deadline, while a
+         * foreground start makes Android kill the app if a busy phone takes too long to get to it.
+         */
+        fun start(context: Context, visible: Boolean = false) {
+            val intent = Intent(context, GuardService::class.java)
             // Android refuses background starts in some states; the app starts it again when opened.
             try {
-                ContextCompat.startForegroundService(context, Intent(context, GuardService::class.java))
+                if (visible) context.startService(intent) else ContextCompat.startForegroundService(context, intent)
             } catch (e: IllegalStateException) {
                 Log.w("Latch", "Guard not started", e)
             }

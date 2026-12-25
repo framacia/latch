@@ -96,7 +96,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         permissions = Permissions.of(this)
         hasKey = latch.vault.hasKey()
-        if (permissions.canGuard) GuardService.start(this)
+        if (permissions.canGuard) GuardService.start(this, visible = true)
         lifecycleScope.launch { installed = withContext(Dispatchers.IO) { latch.catalog.blockable() } }
     }
 
